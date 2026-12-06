@@ -1,16 +1,13 @@
 ---
 argument_specs:
   main:
-    short_description: Host-level extras for a bare-metal Pi-hole - ICMPv6 redirects through ufw, a public DNS alias and a TLS certificate
+    short_description: Host-level extras for a bare-metal Pi-hole - ICMPv6 redirects through ufw and a TLS certificate
       fed from Kubernetes
     options:
       pihole_host_accept_icmpv6_redirects:
         type: bool
         description: Accept ICMPv6 redirects from the local link; ufw's conntrack would drop them as INVALID before any user rule. Needed
           when the gateway redirects this host to the node that answers for a BGP-announced VIP.
-      pihole_host_google_dns_hook:
-        type: bool
-        description: Answer for a public DNS address (clients with hard-coded DNS); the gateway routes that address to this host
       pihole_host_cert_updater_enabled:
         type: bool
         description: Copy Pi-hole's web certificate daily from a Kubernetes TLS secret

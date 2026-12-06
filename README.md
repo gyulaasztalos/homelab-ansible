@@ -37,7 +37,7 @@ homelab lives in `inventory/`. Secrets are read from 1Password at run time.
 | `nut_client` | NUT client with upssched notifications |
 | `ufw` | ufw with a list of rules |
 | `unbound` | Local validating resolver forwarding over TLS |
-| `pihole_host` | Pi-hole host extras: ICMPv6 redirects, a public DNS alias, a certificate fed from Kubernetes |
+| `pihole_host` | Pi-hole host extras: ICMPv6 redirects, a certificate fed from Kubernetes |
 | `promtail` | Promtail log shipper at a pinned release |
 | `printer_maintenance` | Scheduled nozzle-check and purge prints for inkjets |
 | `unifi_unvr` | UniFi NVR as a NAS: Protect off, share accounts, RAID scrub, routes, DNS |
@@ -51,7 +51,8 @@ homelab lives in `inventory/`. Secrets are read from 1Password at run time.
 ## Usage
 
 Requirements: [uv](https://docs.astral.sh/uv/), the 1Password CLI, SSH access
-to the hosts.
+to the hosts. On macOS also GNU tar (`brew install gnu-tar`): the node_exporter
+role unpacks its release archive on the controller.
 
 Secrets are resolved once per run by `op run` from the references in
 [`op.env`](op.env); the inventory reads them from the environment, and a run
@@ -66,6 +67,11 @@ op run --env-file=op.env -- uv run ansible-playbook site.yml
 
 Limit a run with `--limit <host>` or `--tags <role>`; every role is tagged with
 its own name.
+
+The Pi-hole host reads its web certificate from the cluster with a token that
+can only `get` that one secret. The ServiceAccount, Role and token Secret live
+with cert-manager in the GitOps repository; the token is copied once into the
+1Password item `op.env` points to.
 
 ## Tests
 

@@ -9,26 +9,6 @@
   notify: Reload ufw
   tags: [pihole_host, vip_routes]
 
-- name: Ensure the dhcpcd hook adds the Google DNS address
-  ansible.builtin.copy:
-    dest: /etc/dhcpcd.enter-hook
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      # File /etc/dhcpcd.enter-hook
-      # Assign an IP alias to the eth0 interface.
-      if [ "$interface" = "eth0" ]; then
-          case $reason in
-              PREINIT)
-                  # Other reasons are: NOCARRIER|CARRIER|BOUND
-                  /usr/sbin/ip addr add 8.8.8.8/24 dev eth0 label eth0:0 || true
-                  ;;
-          esac
-      fi
-  when: pihole_host_google_dns_hook
-  tags: [pihole_host, config]
-
 - name: Ensure the Pi-hole certificate updater is set up
   when: pihole_host_cert_updater_enabled
   tags: [pihole_host, cert]

@@ -20,6 +20,8 @@
     shell: /usr/sbin/nologin
     system: true
     create_home: false
+  # A running process only picks up new groups when it restarts
+  notify: Restart promtail
   tags: [promtail, install]
 
 - name: Ensure the config and positions directories exist
