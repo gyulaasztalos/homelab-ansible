@@ -1,0 +1,13 @@
+---
+galaxy_info:
+  role_name: printer_maintenance
+  author: gyulaasztalos
+  description: Adds IPP Everywhere printers to CUPS and schedules nozzle-check and purge prints so inkjets don't dry out
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+dependencies: []

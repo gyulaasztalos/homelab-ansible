@@ -1,0 +1,8 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: unattended_upgrades
+      vars:
+        unattended_upgrades_mail: root@localhost

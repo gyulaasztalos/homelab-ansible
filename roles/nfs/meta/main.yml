@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: nfs
+  author: gyulaasztalos
+  description: NFS server with the kernel server or nfs-ganesha (based on geerlingguy.nfs)
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

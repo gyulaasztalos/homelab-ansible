@@ -1,0 +1,128 @@
+---
+- name: Read the installed packages
+  ansible.builtin.package_facts:
+    manager: apt
+  tags: [rclone, install]
+
+- name: Ensure the pinned rclone release is installed
+  ansible.builtin.apt:
+    deb: "{{ rclone_deb_url }}"
+  when: (ansible_facts['packages']['rclone'] | default([{}]))[0]['version'] | default('') != rclone_version
+  tags: [rclone, install]
+
+- name: Ensure the sync script's tools are installed
+  ansible.builtin.apt:
+    name:
+      - cron
+      - curl
+      - jq
+    state: present
+  tags: [rclone, install]
+
+- name: Ensure rclone is also reachable as /usr/sbin/rclone
+  ansible.builtin.file:
+    src: /usr/bin/rclone
+    dest: /usr/sbin/rclone
+    state: link
+    force: true
+  tags: [rclone, install]
+
+- name: Ensure the rclone directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /etc/rclone
+    - "{{ rclone_config_path }}"
+  tags: [rclone, config]
+
+- name: Ensure the sync and notification scripts are installed
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/usr/local/bin/{{ item }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - rclone_nas_to_b2.sh
+    - rclone_notification.sh
+  tags: [rclone, install]
+
+- name: Ensure the B2 remote is configured
+  ansible.builtin.template:
+    src: rclone.conf.j2
+    dest: "{{ rclone_config_path }}/rclone.conf"
+    owner: root
+    group: root
+    mode: "0600"
+  diff: false
+  tags: [rclone, config]
+
+- name: Ensure the remote-control credentials file is present
+  ansible.builtin.template:
+    src: rclone-rc.env.j2
+    dest: "{{ rclone_env_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  diff: false
+  notify: Restart rclone-webui
+  tags: [rclone, config]
+
+- name: Ensure the logrotate config is present
+  ansible.builtin.template:
+    src: logrotate.j2
+    dest: /etc/rclone/logrotate
+    owner: root
+    group: root
+    mode: "0644"
+  tags: [rclone, config]
+
+- name: Ensure PATH is set in the rclone cron file
+  ansible.builtin.cron:
+    name: PATH
+    env: true
+    job: "$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    user: root
+    cron_file: rclone
+  tags: [rclone, config]
+
+- name: Ensure the sync is scheduled
+  ansible.builtin.cron:
+    name: rclone backup
+    minute: "{{ rclone_schedule.minute }}"
+    hour: "{{ rclone_schedule.hour }}"
+    user: root
+    job: rclone_nas_to_b2.sh >> /var/log/rclone.log 2>&1
+    cron_file: rclone
+  tags: [rclone, config]
+
+- name: Ensure the log is rotated at boot
+  ansible.builtin.cron:
+    name: logrotate
+    special_time: reboot
+    user: root
+    job: /usr/sbin/logrotate --state /var/lib/logrotate/rclone /etc/rclone/logrotate
+    cron_file: rclone
+  tags: [rclone, config]
+
+- name: Ensure the rclone GUI unit is present
+  ansible.builtin.template:
+    src: rclone-webui.service.j2
+    dest: /etc/systemd/system/rclone-webui.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart rclone-webui
+  tags: [rclone, service]
+
+- name: Ensure the rclone GUI is enabled and running
+  ansible.builtin.systemd_service:
+    name: rclone-webui
+    state: started
+    enabled: true
+    daemon_reload: true
+  tags: [rclone, service]

@@ -1,0 +1,17 @@
+---
+# Relay: an authenticated SMTP server, or a Mailrise gateway (SMTPS, no auth)
+postfix_use_mailrise: false
+postfix_relayhost: "[smtp.example.com]:587"
+postfix_sasl_user: ""
+postfix_sasl_password: ""
+postfix_mailrise_relayhost: "[mailrise.example.com]:465"
+
+# Sender address every outgoing mail is rewritten to, and where root's mail goes
+postfix_email: root@example.com
+
+postfix_config_dir: /etc/postfix
+postfix_sasl_dir: "{{ postfix_config_dir }}/sasl"
+postfix_inet_interfaces: all
+postfix_inet_protocols: all
+postfix_myhostname: "{{ ansible_facts['hostname'] }}"
+postfix_mydestination: "{{ postfix_myhostname }}, {{ postfix_myhostname }}.local, localhost.localdomain, localhost"

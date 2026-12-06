@@ -1,0 +1,12 @@
+---
+# No NetworkManager or writable sysctls in a container: addressing and sysctls stay off
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: general
+      vars:
+        general_user: tester
+        general_packages: [htop, screen, vim, curl, dnsutils]
+        general_sysctl: {}
+        general_bashrc_root_lines: ["export EXAMPLE=1"]

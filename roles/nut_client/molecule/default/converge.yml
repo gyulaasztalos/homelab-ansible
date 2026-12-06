@@ -1,0 +1,9 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: nut_client
+      vars:
+        nut_client_service_enabled: false
+        nut_client_password: molecule-only

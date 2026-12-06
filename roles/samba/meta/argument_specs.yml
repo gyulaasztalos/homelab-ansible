@@ -1,0 +1,30 @@
+---
+argument_specs:
+  main:
+    short_description: Samba file server with public, private and Time Machine shares (based on geerlingguy.samba)
+    options:
+      samba_users:
+        type: list
+        description: 'Samba users: [{username, password}]; the accounts must exist'
+        elements: str
+      samba_workgroup:
+        type: str
+        description: Workgroup.
+      samba_path:
+        type: str
+        description: Shares are <path>/public, <path>/private and, optionally, <path>/backup/timemachine
+      samba_group:
+        type: str
+        description: Group.
+      samba_group_gid:
+        type: int
+        description: Group gid.
+      samba_timemachine_enabled:
+        type: bool
+        description: Timemachine enabled.
+      samba_timemachine_max_size:
+        type: str
+        description: Timemachine max size.
+      samba_firewall:
+        type: str
+        description: Open the Samba ports in ufw

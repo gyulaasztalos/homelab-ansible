@@ -1,0 +1,6 @@
+.venv/
+.ansible/
+.DS_Store
+*.retry
+*.swp
+__pycache__/

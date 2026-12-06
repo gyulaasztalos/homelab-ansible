@@ -1,0 +1,44 @@
+---
+- name: Ensure the NUT client is installed
+  ansible.builtin.apt:
+    name:
+      - nut-client
+      - jq
+    state: present
+  tags: [nut_client, install]
+
+- name: Ensure the upssched command script is installed
+  ansible.builtin.template:
+    src: upssched-cmd.j2
+    dest: /usr/local/bin/upssched-cmd
+    owner: root
+    group: root
+    mode: "0755"
+  tags: [nut_client, config]
+
+- name: Ensure the NUT configuration is present
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/nut/{{ item }}"
+    owner: root
+    group: nut
+    mode: "0640"
+  loop:
+    - nut.conf
+    - upsmon.conf
+    - upssched.conf
+  # upsmon.conf holds the password
+  diff: false
+  notify: Restart NUT monitor
+  tags: [nut_client, config]
+
+- name: Ensure the NUT monitor is in the requested state
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: "{{ 'started' if nut_client_service_enabled else 'stopped' }}"
+    enabled: "{{ nut_client_service_enabled }}"
+    masked: "{{ not nut_client_service_enabled }}"
+  loop:
+    - nut-client
+    - nut-monitor
+  tags: [nut_client, service]

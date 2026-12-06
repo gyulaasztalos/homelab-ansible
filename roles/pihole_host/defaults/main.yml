@@ -1,0 +1,21 @@
+---
+# Accept ICMPv6 redirects from the local link; ufw's conntrack would drop them
+# as INVALID before any user rule. Needed when the gateway redirects this host
+# to the node that answers for a BGP-announced VIP.
+pihole_host_accept_icmpv6_redirects: true
+
+# Answer for a public DNS address (clients with hard-coded DNS); the gateway
+# routes that address to this host
+pihole_host_google_dns_hook: true
+
+# Copy Pi-hole's web certificate daily from a Kubernetes TLS secret
+pihole_host_cert_updater_enabled: true
+pihole_host_cert_secret: ""
+pihole_host_cert_namespace: cert-manager
+pihole_host_cert_file: /etc/pihole/tls.pem
+# API server, its CA (PEM) and a token that can only read the certificate
+# secret; written as root's kubeconfig on the host
+pihole_host_kube_server: ""
+pihole_host_kube_ca: ""
+pihole_host_kube_user: pihole-cert-reader
+pihole_host_kube_token: ""

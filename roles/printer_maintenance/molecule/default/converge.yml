@@ -1,0 +1,13 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: printer_maintenance
+      vars:
+        printer_maintenance_user: tester
+        printer_maintenance_printers:
+          - name: Inkjet
+            hostname: printer.example.com
+            options: ""
+            edible_inks: false

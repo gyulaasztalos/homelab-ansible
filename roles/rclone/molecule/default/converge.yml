@@ -1,0 +1,10 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: rclone
+      vars:
+        rclone_host: localhost
+        rclone_b2_bucket: example
+        rclone_rc_password: molecule-only

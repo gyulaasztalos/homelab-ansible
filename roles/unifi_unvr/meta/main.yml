@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: unifi_unvr
+  author: gyulaasztalos
+  description: Runs a UniFi NVR as a NAS - Protect off, share accounts, RAID scrub, static routes and DNS
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

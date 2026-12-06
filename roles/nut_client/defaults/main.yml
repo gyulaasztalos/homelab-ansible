@@ -1,0 +1,46 @@
+---
+# Run the NUT monitor; when false it is stopped and masked, with the config still written
+nut_client_service_enabled: true
+
+nut_client_mode: netclient
+nut_client_server: localhost
+nut_client_user: monitor
+nut_client_password: ""
+nut_client_role: slave
+# UPSes to monitor; nut_powervalue 0 = monitor only, 1 = shut down when power is lost
+nut_client_ups:
+  - name: ups
+    nut_powervalue: 1
+
+nut_client_upsmon_extra: |
+  MINSUPPLIES 1
+  SHUTDOWNCMD "/sbin/shutdown -h +0"
+  POLLFREQ 2
+  POLLFREQALERT 1
+  HOSTSYNC 15
+  DEADTIME 60
+  ALARMCRITICAL 0
+  POWERDOWNFLAG /etc/killpower
+  RBWARNTIME 43200
+  NOCOMMWARNTIME 300
+  FINALDELAY 5
+  NOTIFYFLAG ONLINE       SYSLOG+WALL+EXEC
+  NOTIFYFLAG ONBATT       SYSLOG+WALL+EXEC
+  NOTIFYFLAG LOWBATT      SYSLOG+WALL+EXEC
+  NOTIFYFLAG FSD          SYSLOG+WALL+EXEC
+  NOTIFYFLAG COMMOK       SYSLOG+WALL+EXEC
+  NOTIFYFLAG COMMBAD      SYSLOG+WALL+EXEC
+  NOTIFYFLAG SHUTDOWN     SYSLOG+WALL+EXEC
+  NOTIFYFLAG REPLBATT     SYSLOG+WALL+EXEC
+  NOTIFYFLAG NOCOMM       SYSLOG+WALL+EXEC
+  NOTIFYFLAG NOPARENT     SYSLOG+WALL+EXEC
+
+nut_client_notifycmd: /sbin/upssched
+
+# Hosts that wait before shutting down on low battery, so others go first
+nut_client_delayed_hosts: []
+nut_client_delay_seconds: 60
+
+# Notifications from upssched-cmd
+nut_client_email: ""
+nut_client_apprise_url: ""

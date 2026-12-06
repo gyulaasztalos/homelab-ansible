@@ -1,0 +1,30 @@
+---
+argument_specs:
+  main:
+    short_description: Scheduled maintenance prints for inkjet printers
+    options:
+      printer_maintenance_printers:
+        type: list
+        elements: dict
+        description: Printers to add and exercise.
+        options:
+          name:
+            type: str
+            required: true
+            description: CUPS queue name.
+          hostname:
+            type: str
+            required: true
+            description: Printer host for ipp://HOST/ipp/print.
+          options:
+            type: str
+            description: Extra lp options.
+          edible_inks:
+            type: bool
+            description: Daily nozzle check and weekly purge instead of a weekly nozzle check.
+      printer_maintenance_user:
+        type: str
+        description: User that owns the jobs and test pages.
+      printer_maintenance_dir:
+        type: str
+        description: Where the test pages are stored.

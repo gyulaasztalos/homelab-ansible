@@ -1,0 +1,26 @@
+---
+# Adds the Raspberry Pi OS apt repository, for roles that install Pi packages
+- name: Prepare a Raspberry Pi OS-like container
+  hosts: all
+  tasks:
+    - name: Ensure python3-debian is present
+      ansible.builtin.apt:
+        name: python3-debian
+        update_cache: true
+
+    - name: Ensure the Raspberry Pi archive keyring is installed
+      ansible.builtin.apt:
+        deb: http://archive.raspberrypi.com/debian/pool/main/r/raspberrypi-archive-keyring/raspberrypi-archive-keyring_2025.1+rpt1_all.deb
+
+    - name: Ensure the Raspberry Pi repository is configured
+      ansible.builtin.deb822_repository:
+        name: raspi
+        types: deb
+        uris: http://archive.raspberrypi.com/debian/
+        suites: "{{ ansible_facts['distribution_release'] }}"
+        components: main
+        signed_by: /usr/share/keyrings/raspberrypi-archive-keyring.pgp
+
+    - name: Refresh the apt cache
+      ansible.builtin.apt:
+        update_cache: true

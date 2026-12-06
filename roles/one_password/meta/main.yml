@@ -1,0 +1,13 @@
+---
+galaxy_info:
+  role_name: one_password
+  author: gyulaasztalos
+  description: 1Password CLI from the official apt repository, with an optional service account token for root
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+dependencies: []

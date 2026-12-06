@@ -1,0 +1,13 @@
+---
+# No UniFi Protect or systemd-resolved in the container
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: unifi_unvr
+      vars:
+        unifi_unvr_stop_protect: false
+        unifi_unvr_transmission_members: [tester]
+        unifi_unvr_routes:
+          - { destination: 192.0.2.30/32, gateway: 192.0.2.1 }
+          - { destination: "2001:db8::30/128", gateway: "2001:db8::1", on_link: true }

@@ -1,0 +1,59 @@
+---
+- name: Ensure the display packages are installed
+  ansible.builtin.apt:
+    name: "{{ oled_display_packages }}"
+    state: present
+  tags: [oled_display, install]
+
+- name: Ensure luma.examples is checked out
+  ansible.builtin.git:
+    repo: "{{ oled_display_examples_repo }}"
+    dest: "{{ oled_display_examples_dir }}"
+    version: "{{ oled_display_examples_version }}"
+  tags: [oled_display, install]
+
+- name: Ensure the status script is installed
+  ansible.builtin.template:
+    src: sys_info_extended.py.j2
+    dest: /usr/local/bin/sys_info_extended.py
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart oled
+  tags: [oled_display, install]
+
+- name: Read whether I2C is enabled
+  ansible.builtin.command: raspi-config nonint get_i2c
+  register: oled_display_i2c
+  changed_when: false
+  check_mode: false
+  when: oled_display_manage_hardware
+  tags: [oled_display, config]
+
+# raspi-config reports 0 for enabled
+- name: Ensure I2C is enabled
+  ansible.builtin.command: raspi-config nonint do_i2c 0
+  changed_when: true
+  when:
+    - oled_display_manage_hardware
+    - oled_display_i2c.stdout != "0"
+  tags: [oled_display, config]
+
+- name: Ensure the oled unit is present
+  ansible.builtin.template:
+    src: oled.service.j2
+    dest: /etc/systemd/system/oled.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart oled
+  tags: [oled_display, service]
+
+- name: Ensure the oled service is enabled and running
+  ansible.builtin.systemd_service:
+    name: oled
+    state: started
+    enabled: true
+    daemon_reload: true
+  when: oled_display_manage_hardware
+  tags: [oled_display, service]

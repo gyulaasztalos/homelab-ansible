@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: samba
+  author: gyulaasztalos
+  description: Samba file server with public, private and Time Machine shares (based on geerlingguy.samba)
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

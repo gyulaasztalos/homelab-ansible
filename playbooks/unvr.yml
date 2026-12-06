@@ -1,0 +1,22 @@
+---
+- name: UniFi NVR as a NAS
+  hosts: UNVR-Pro
+  become: true
+  pre_tasks:
+    - name: Refresh the apt cache if it is older than an hour
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      changed_when: false
+      tags: [always]
+  roles:
+    - role: unifi_unvr
+      tags: [unifi_unvr]
+    - role: nfs
+      tags: [nfs]
+    - role: samba
+      tags: [samba]
+    - role: nut_client
+      tags: [nut_client]
+    - role: rclone
+      tags: [rclone]

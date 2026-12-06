@@ -1,0 +1,40 @@
+#!/bin/sh
+
+DATE="$(date '+%Y.%m.%d %H:%M')"
+
+STATE="${1}"
+TRANSFERED_BYTES="${2:-}"
+
+case "${STATE}" in
+  success)
+    TYPE="success"
+    BODY="$(cat <<-EOF
+[rclone] [✅] Successful backup to Backblaze on {{ ansible_facts['hostname'] }} at ${DATE}
+Transferred: ${TRANSFERED_BYTES}
+EOF
+)"
+    TITLE="[{{ ansible_facts['hostname'] }}] Successful backup"
+    TAG="{{ rclone_apprise_tag_success }}"
+    ;;
+  failure)
+    TYPE="failure"
+    BODY="[rclone] [🔴] Backup to Backblaze failed on {{ ansible_facts['hostname'] }} at ${DATE}"
+    TITLE="[{{ ansible_facts['hostname'] }}] Backup failed"
+    TAG="{{ rclone_apprise_tag_failure }}"
+    ;;
+  *)
+    TYPE="warning"
+    BODY="[rclone] [⚠️] Unknown state on {{ ansible_facts['hostname'] }} at ${DATE}"
+    TITLE="[{{ ansible_facts['hostname'] }}] Unknown state"
+    TAG="{{ rclone_apprise_tag_warning }}"
+    ;;
+esac
+
+DATA=$(jq -n --arg tag "$TAG" \
+             --arg type "$TYPE" \
+             --arg body "$BODY" \
+             --arg title "$TITLE" \
+             '{tag: $tag, type: $type, body: $body, title: $title}')
+curl -X POST --data "${DATA}" -H "Content-Type: application/json" "{{ rclone_apprise_url }}"
+
+exit $?

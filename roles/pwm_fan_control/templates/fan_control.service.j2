@@ -1,0 +1,13 @@
+[Unit]
+Description=Starts fan_control
+After=network.target
+
+[Service]
+User=root
+Type=simple
+ExecStart=python3 /usr/local/bin/fan_control.py
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

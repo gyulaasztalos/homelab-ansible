@@ -1,0 +1,3 @@
+---
+ansible_user: root
+udm_local_domain_name: "{{ internal_domain }}"

@@ -1,0 +1,4 @@
+---
+- name: Reconfigure console-setup
+  ansible.builtin.command: /usr/sbin/dpkg-reconfigure -f noninteractive console-setup
+  changed_when: true

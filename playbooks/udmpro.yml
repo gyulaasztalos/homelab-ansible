@@ -1,0 +1,7 @@
+---
+- name: UniFi gateway
+  hosts: UDMPRO
+  become: true
+  roles:
+    - role: udm_local_domain
+      tags: [udm_local_domain]

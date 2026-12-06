@@ -1,0 +1,97 @@
+#! /bin/sh
+#
+# This script should be called by upssched via the CMDSCRIPT directive.
+#
+# Here is a quick example to show how to handle a bunch of possible
+# timer names with the help of the case structure.
+#
+# This script may be replaced with another program without harm.
+#
+# The first argument passed to your CMDSCRIPT is the name of the timer
+# from your AT lines.
+
+EMAIL="{{ nut_client_email }}"
+HOSTNAME=$(hostname)
+NOTIF_FILE=/run/nut/${UPSNAME}_upssched_notif.txt
+TAG="nut"
+
+case $1 in
+	onbatt)
+		# Send a notification mail
+		date "+%Y.%m.%d %H:%M:%S - ${UPSNAME}" > ${NOTIF_FILE}
+		echo "The UPS has been on battery" >> ${NOTIF_FILE}
+		upsc ${UPSNAME} |grep -e 'battery.charge:' -e 'battery.runtime' -e 'input.' >> ${NOTIF_FILE}
+		TYPE="warning"
+		TITLE="[${HOSTNAME}][${UPSNAME}] UPS monitor - On Battery"
+		logger -t upssched-cmd "${UPSNAME} has been on battery"
+		# Create a flag-file on the filesystem, for your own processing
+		/usr/bin/touch /tmp/${UPSNAME}-on-battery
+		;;
+	online)
+		date "+%Y.%m.%d %H:%M:%S - ${UPSNAME}" > ${NOTIF_FILE}
+		echo "The power has returned"  >> ${NOTIF_FILE}
+		upsc ${UPSNAME} |grep -e 'battery.charge:' -e 'battery.runtime' -e 'input.' >> ${NOTIF_FILE}
+		TYPE="success"
+		TITLE="[${HOSTNAME}][${UPSNAME}] UPS monitor - Power returned"
+		logger -t upssched-cmd "The power has returned"
+		# Delete the flag-file on the filesystem
+		/bin/rm -f /tmp/${UPSNAME}-on-battery
+		;;
+	lowbatt)
+		date "+%Y.%m.%d %H:%M:%S - ${UPSNAME}" > ${NOTIF_FILE}
+		echo "The UPS battery level is critical." >> ${NOTIF_FILE}
+		upsc ${UPSNAME}|grep -e 'battery.charge:' -e 'battery.runtime' -e 'input.' >> ${NOTIF_FILE}
+		TYPE="failure"
+		TITLE="[${HOSTNAME}][${UPSNAME}] UPS monitor - Low Battery"
+		logger -t upssched-cmd "${UPSNAME} battery level is critical."
+{% if ansible_facts['hostname'] | lower in nut_client_delayed_hosts %}
+		sleep {{ nut_client_delay_seconds }}
+{% endif %}
+		# /usr/sbin/upsmon -c fsd
+		;;
+	commbad)
+		date "+%Y.%m.%d %H:%M:%S - ${UPSNAME}" > ${NOTIF_FILE}
+		echo "The communication with UPS has been gone" >> ${NOTIF_FILE}
+		upsc ${UPSNAME}|grep -e 'battery.charge:' -e 'battery.runtime' -e 'input.' >> ${NOTIF_FILE}
+		TYPE="failure"
+		TITLE="[${HOSTNAME}][${UPSNAME}] UPS monitor - Comm Bad"
+		logger -t upssched-cmd "The communication with ${UPSNAME} has been gone"
+		;;
+	commok)
+		date "+%Y.%m.%d %H:%M:%S - ${UPSNAME}" > ${NOTIF_FILE}
+		echo "The communication with UPS has been restored" >> ${NOTIF_FILE}
+		upsc ${UPSNAME} |grep -e 'battery.charge:' -e 'battery.runtime' -e 'input.' >> ${NOTIF_FILE}
+		TYPE="success"
+		TITLE="[${HOSTNAME}][${UPSNAME}] UPS monitor - Comm OK"
+		logger -t upssched-cmd "The communication with ${UPSNAME} has been restored"
+		;;
+	fsd)
+		date "+%Y.%m.%d %H:%M:%S - ${UPSNAME}" > ${NOTIF_FILE}
+		echo "UPS forced shutdown started" >> ${NOTIF_FILE}
+		upsc ${UPSNAME} |grep -e 'battery.charge:' -e 'battery.runtime' -e 'input.' >> ${NOTIF_FILE}
+		TYPE="failure"
+		TITLE="[${HOSTNAME}][${UPSNAME}] UPS monitor - Force Shutdown"
+    logger -t upssched-cmd "${UPSNAME} forced shutdown started"
+   		;;
+	replbatt)
+		date "+%Y.%m.%d %H:%M:%S - ${UPSNAME}" > ${NOTIF_FILE}
+		echo "Replace Battery" >> ${NOTIF_FILE}
+		upsc {${UPSNAME} |grep -e 'battery.charge:' -e 'battery.runtime' -e 'input.' >> ${NOTIF_FILE}
+		TYPE="warning"
+		TITLE="[${HOSTNAME}][${UPSNAME}] UPS monitor - Replace Battery"
+		logger -t upssched-cmd "Replace Battery in ${UPSNAME}"
+		;;
+	*)
+		logger -t upssched-cmd "Unrecognized command: $1"
+		;;
+esac
+
+# Send notifications
+BODY=$(cat ${NOTIF_FILE})
+#echo "${BODY}" | mail -s"${TITLE}" ${EMAIL}
+DATA=$(jq -n --arg tag "$TAG" \
+             --arg type "$TYPE" \
+             --arg body "$BODY" \
+             --arg title "$TITLE" \
+             '{tag: $tag, type: $type, body: $body, title: $title}')
+curl -X POST --data "${DATA}" -H "Content-Type: application/json" "{{ nut_client_apprise_url }}"

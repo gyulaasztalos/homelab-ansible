@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: udm_local_domain
+  author: gyulaasztalos
+  description: Keeps a local domain in a UniFi gateway's dnsmasq config across firmware regenerations
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

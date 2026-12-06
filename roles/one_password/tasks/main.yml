@@ -1,0 +1,85 @@
+---
+- name: Ensure the repository tools are installed
+  ansible.builtin.apt:
+    name:
+      - python3-debian
+      - gpg
+    state: present
+  tags: [one_password, install]
+
+- name: Ensure the 1Password signing key is present
+  ansible.builtin.get_url:
+    url: "{{ one_password_key_url }}"
+    dest: "{{ one_password_key_file }}"
+    mode: "0644"
+  tags: [one_password, install]
+
+- name: Ensure the 1Password repository is configured
+  ansible.builtin.deb822_repository:
+    name: 1password
+    types: deb
+    uris: "https://downloads.1password.com/linux/debian/{{ one_password_arch }}"
+    suites: stable
+    components: main
+    architectures: "{{ one_password_arch }}"
+    signed_by: "{{ one_password_key_file }}"
+  notify: Refresh the apt cache
+  tags: [one_password, install]
+
+- name: Ensure no legacy .list file duplicates the repository
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/1password.list
+    state: absent
+  tags: [one_password, install]
+
+# debsig-verify checks the package signature against this policy and keyring
+- name: Ensure the debsig directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "/etc/debsig/policies/{{ one_password_debsig_id }}"
+    - "/usr/share/debsig/keyrings/{{ one_password_debsig_id }}"
+  tags: [one_password, install]
+
+- name: Ensure the debsig policy is present
+  ansible.builtin.get_url:
+    url: "{{ one_password_policy_url }}"
+    dest: "/etc/debsig/policies/{{ one_password_debsig_id }}/1password.pol"
+    mode: "0644"
+  tags: [one_password, install]
+
+- name: Ensure the binary keyring exists
+  ansible.builtin.command:
+    cmd: "gpg --dearmor --output {{ one_password_keyring_file }} {{ one_password_key_file }}"
+    creates: "{{ one_password_keyring_file }}"
+  tags: [one_password, install]
+
+- name: Ensure the debsig keyring is present
+  ansible.builtin.copy:
+    src: "{{ one_password_keyring_file }}"
+    remote_src: true
+    dest: "/usr/share/debsig/keyrings/{{ one_password_debsig_id }}/1password-archive-keyring.gpg"
+    mode: "0644"
+  tags: [one_password, install]
+
+- name: Refresh the apt cache before installing from a new repository
+  ansible.builtin.meta: flush_handlers
+  tags: [one_password, install]
+
+- name: Ensure the 1Password CLI is installed
+  ansible.builtin.apt:
+    name: 1password-cli
+    state: present
+  tags: [one_password, install]
+
+- name: Ensure root's shell has the service account token
+  ansible.builtin.lineinfile:
+    path: /root/.bashrc
+    regexp: "^export OP_SERVICE_ACCOUNT_TOKEN="
+    line: "export OP_SERVICE_ACCOUNT_TOKEN='{{ one_password_service_account_token }}'"
+  no_log: true
+  diff: false
+  when: one_password_service_account_token | length > 0
+  tags: [one_password, config]

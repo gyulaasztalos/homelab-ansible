@@ -1,0 +1,57 @@
+---
+- name: Ensure the NIC watchdog is installed
+  when: rpi5_cluster_nic_watchdog_enabled
+  block:
+    - name: Ensure the NIC watchdog state directory exists
+      ansible.builtin.file:
+        path: "{{ rpi5_cluster_nic_watchdog_state_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Ensure jq is installed for the watchdog notifications
+      ansible.builtin.apt:
+        name: jq
+        state: present
+      when: rpi5_cluster_nic_watchdog_apprise_enabled
+
+    - name: Ensure the NIC watchdog scripts are present
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "/usr/local/bin/{{ item.dest }}"
+        owner: root
+        group: root
+        mode: "0755"
+        validate: bash -n %s
+      loop:
+        - { src: nic-watchdog.sh.j2, dest: nic-watchdog.sh, enabled: true }
+        - { src: nic-watchdog-notify.sh.j2, dest: nic-watchdog-notify.sh, enabled: "{{ rpi5_cluster_nic_watchdog_apprise_enabled }}" }
+      loop_control:
+        label: "{{ item.dest }}"
+      when: item.enabled | bool
+      notify: Restart nic-watchdog
+
+    - name: Ensure the NIC watchdog unit is present
+      ansible.builtin.template:
+        src: nic-watchdog.service.j2
+        dest: /etc/systemd/system/nic-watchdog.service
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart nic-watchdog
+
+    - name: Ensure the NIC watchdog is enabled and running
+      ansible.builtin.systemd_service:
+        name: nic-watchdog.service
+        enabled: true
+        state: started
+        daemon_reload: true
+
+- name: Ensure the NIC watchdog is stopped when turned off
+  ansible.builtin.systemd_service:
+    name: nic-watchdog.service
+    enabled: false
+    state: stopped
+  when: not rpi5_cluster_nic_watchdog_enabled
+  failed_when: false

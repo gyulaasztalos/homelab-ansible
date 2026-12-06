@@ -1,0 +1,8 @@
+---
+- name: Prepare
+  hosts: all
+  tasks:
+    - name: Ensure sshd is installed, for its ufw application profile
+      ansible.builtin.apt:
+        name: openssh-server
+        update_cache: true

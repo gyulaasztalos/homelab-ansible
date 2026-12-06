@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: rpi5_cluster
+  author: gyulaasztalos
+  description: Raspberry Pi 5 k3s node tuning - boot config, sysctls, journald, k3s memory protection, swap off and a NIC watchdog
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

@@ -1,0 +1,81 @@
+---
+- name: Ensure Samba is installed
+  ansible.builtin.apt:
+    name:
+      - samba
+      - samba-common
+    state: present
+  tags: [samba, install]
+
+- name: Ensure the share group exists with a fixed GID
+  ansible.builtin.group:
+    name: "{{ samba_group }}"
+    gid: "{{ samba_group_gid }}"
+  tags: [samba, config]
+
+- name: Ensure the share directories exist
+  ansible.builtin.file:
+    path: "{{ samba_path }}/{{ item }}"
+    state: directory
+    owner: root
+    group: "{{ samba_group }}"
+    mode: "2775"
+  loop: "{{ ['public', 'private'] + (['backup/timemachine'] if samba_timemachine_enabled else []) }}"
+  notify: Restart Samba
+  tags: [samba, config]
+
+- name: Ensure the Samba users are in the share group
+  ansible.builtin.user:
+    name: "{{ item.username }}"
+    groups: "{{ samba_group }}"
+    append: true
+  loop: "{{ samba_users }}"
+  loop_control:
+    label: "{{ item.username }}"
+  tags: [samba, config]
+
+- name: Ensure Samba is configured
+  ansible.builtin.template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    owner: root
+    group: root
+    mode: "0420"
+  notify: Restart Samba
+  tags: [samba, config]
+
+- name: Read the existing Samba accounts
+  ansible.builtin.command: pdbedit --list
+  register: samba_accounts
+  changed_when: false
+  check_mode: false
+  tags: [samba, config]
+
+- name: Ensure the Samba accounts exist
+  ansible.builtin.command:
+    cmd: "smbpasswd -s -a {{ item.username }}"
+    stdin: "{{ item.password }}\n{{ item.password }}"
+  changed_when: true
+  loop: "{{ samba_users }}"
+  loop_control:
+    label: "{{ item.username }}"
+  when: samba_accounts.stdout_lines | select('match', item.username ~ ':') | length == 0
+  no_log: true
+  tags: [samba, config]
+
+- name: Ensure Samba is enabled and running
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - nmbd
+    - smbd
+  tags: [samba, service]
+
+- name: Ensure Samba is allowed in ufw
+  community.general.ufw:
+    rule: allow
+    name: Samba
+  when: samba_firewall
+  tags: [samba, firewall]

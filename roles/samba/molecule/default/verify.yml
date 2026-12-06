@@ -1,0 +1,17 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Validate the Samba configuration
+      ansible.builtin.command: testparm -s
+      changed_when: false
+
+    - name: Read the Samba accounts
+      ansible.builtin.command: pdbedit --list
+      register: samba_verify_accounts
+      changed_when: false
+
+    - name: Check that the test account exists
+      ansible.builtin.assert:
+        that: samba_verify_accounts.stdout is search('^tester:', multiline=True)

@@ -1,0 +1,21 @@
+---
+argument_specs:
+  main:
+    short_description: System status on an I2C OLED display
+    options:
+      oled_display_packages:
+        type: list
+        elements: str
+        description: Packages the display script needs.
+      oled_display_examples_repo:
+        type: str
+        description: luma.examples git repository.
+      oled_display_examples_dir:
+        type: str
+        description: Checkout directory of luma.examples.
+      oled_display_examples_version:
+        type: str
+        description: luma.examples commit to check out.
+      oled_display_manage_hardware:
+        type: bool
+        description: Enable I2C and manage the service.

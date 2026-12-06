@@ -1,0 +1,48 @@
+---
+argument_specs:
+  main:
+    short_description: NUT network client
+    options:
+      nut_client_service_enabled:
+        type: bool
+        description: Run the monitor; false stops and masks it.
+      nut_client_mode:
+        type: str
+        description: MODE in nut.conf.
+      nut_client_server:
+        type: str
+        description: NUT server host.
+      nut_client_user:
+        type: str
+        description: upsd user.
+      nut_client_password:
+        type: str
+        required: true
+        no_log: true
+        description: upsd password.
+      nut_client_role:
+        type: str
+        description: upsmon role (slave/secondary or master/primary).
+      nut_client_ups:
+        type: list
+        elements: dict
+        description: UPSes to monitor (name, nut_powervalue).
+      nut_client_upsmon_extra:
+        type: str
+        description: Extra upsmon.conf directives.
+      nut_client_notifycmd:
+        type: str
+        description: NOTIFYCMD; empty to leave it out.
+      nut_client_delayed_hosts:
+        type: list
+        elements: str
+        description: Hostnames that wait on low battery before acting.
+      nut_client_delay_seconds:
+        type: int
+        description: How long those hosts wait.
+      nut_client_email:
+        type: str
+        description: Address for mail notifications.
+      nut_client_apprise_url:
+        type: str
+        description: Apprise notify URL.

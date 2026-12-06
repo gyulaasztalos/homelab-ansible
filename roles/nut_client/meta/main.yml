@@ -1,0 +1,13 @@
+---
+galaxy_info:
+  role_name: nut_client
+  author: gyulaasztalos
+  description: NUT network client (upsmon) with upssched notifications through Apprise
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+dependencies: []

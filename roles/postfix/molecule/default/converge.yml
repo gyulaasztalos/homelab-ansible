@@ -1,0 +1,9 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: postfix
+      vars:
+        postfix_sasl_user: user@example.com
+        postfix_sasl_password: molecule-only

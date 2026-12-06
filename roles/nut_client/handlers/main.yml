@@ -1,0 +1,6 @@
+---
+- name: Restart NUT monitor
+  ansible.builtin.systemd_service:
+    name: nut-monitor
+    state: restarted
+  when: nut_client_service_enabled

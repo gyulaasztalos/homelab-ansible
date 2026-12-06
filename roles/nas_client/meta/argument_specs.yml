@@ -1,0 +1,42 @@
+---
+argument_specs:
+  main:
+    short_description: Mounts NAS shares
+    options:
+      nas_client_group:
+        type: str
+        description: Group owning the shared files.
+      nas_client_group_gid:
+        type: int
+        description: GID of that group, the same on every host.
+      nas_client_packages:
+        type: list
+        elements: str
+        description: NFS client packages.
+      nas_client_mounts:
+        type: list
+        elements: dict
+        description: Shares to put in /etc/fstab.
+        options:
+          name:
+            type: str
+            description: Label for the output.
+          type:
+            type: str
+            required: true
+            description: Filesystem type (nfs, cifs).
+          server:
+            type: str
+            required: true
+            description: Mount source, e.g. host:/export or //host/share.
+          mount_point:
+            type: str
+            required: true
+            description: Local mount point.
+          options:
+            type: str
+            description: Mount options.
+          state:
+            type: str
+            choices: [mounted, present, unmounted, absent]
+            description: Desired state, as in ansible.posix.mount.

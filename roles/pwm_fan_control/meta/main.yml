@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: pwm_fan_control
+  author: gyulaasztalos
+  description: Temperature-driven PWM fan control service for a Raspberry Pi (NVMe temperature, GPIO 18)
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

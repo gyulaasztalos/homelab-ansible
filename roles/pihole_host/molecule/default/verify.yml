@@ -1,0 +1,17 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Read the ufw IPv6 rules
+      ansible.builtin.slurp:
+        src: /etc/ufw/before6.rules
+      register: pihole_host_rules
+
+    - name: Check that the redirect rule comes before the INVALID drop
+      vars:
+        pihole_host_lines: "{{ (pihole_host_rules.content | b64decode).splitlines() }}"
+      ansible.builtin.assert:
+        that: >-
+          pihole_host_lines.index('-A ufw6-before-input -p icmpv6 --icmpv6-type redirect -m hl --hl-eq 255 -j ACCEPT')
+          < pihole_host_lines.index('-A ufw6-before-input -m conntrack --ctstate INVALID -j ufw6-logging-deny')

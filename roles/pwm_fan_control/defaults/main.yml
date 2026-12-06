@@ -1,0 +1,6 @@
+---
+pwm_fan_control_packages:
+  - python3-rpi-lgpio
+
+# Start and restart the service (off where there is no GPIO, e.g. in CI)
+pwm_fan_control_manage_service: true

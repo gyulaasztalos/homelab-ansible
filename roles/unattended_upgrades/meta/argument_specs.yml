@@ -1,0 +1,104 @@
+---
+argument_specs:
+  main:
+    short_description: Unattended upgrades
+    options:
+      unattended_upgrades_package_blacklist:
+        type: list
+        description: Package blacklist.
+        elements: str
+      unattended_upgrades_autofix_interrupted_dpkg:
+        type: bool
+        description: Autofix interrupted dpkg.
+      unattended_upgrades_minimal_steps:
+        type: bool
+        description: Minimal steps.
+      unattended_upgrades_install_on_shutdown:
+        type: bool
+        description: Install on shutdown.
+      unattended_upgrades_mail:
+        type: str
+        description: Mail.
+      unattended_upgrades_mail_sender:
+        type: str
+        description: Mail sender.
+      unattended_upgrades_mail_only_on_error:
+        type: bool
+        description: Mail only on error.
+      unattended_upgrades_mail_report:
+        type: str
+        description: Mail report.
+      unattended_upgrades_remove_unused_dependencies:
+        type: bool
+        description: Remove unused dependencies.
+      unattended_upgrades_remove_new_unused_dependencies:
+        type: bool
+        description: Remove new unused dependencies.
+      unattended_upgrades_remove_unused_kernel_packages:
+        type: bool
+        description: Remove unused kernel packages.
+      unattended_upgrades_automatic_reboot:
+        type: bool
+        description: Automatic reboot.
+      unattended_upgrades_automatic_reboot_time:
+        type: raw
+        description: Automatic reboot time.
+      unattended_upgrades_ignore_apps_require_restart:
+        type: bool
+        description: Ignore apps require restart.
+      unattended_upgrades_syslog_enable:
+        type: bool
+        description: Syslog enable.
+      unattended_upgrades_update_package_list:
+        type: int
+        description: Update package list.
+      unattended_upgrades_autoclean_interval:
+        type: int
+        description: Autoclean interval.
+      unattended_upgrades_dpkg_options:
+        type: list
+        description: Dpkg options.
+        elements: str
+      unattended_upgrades_only_on_ac_power:
+        type: bool
+        description: Only on ac power.
+      unattended_upgrades_systemd_timer_override:
+        type: bool
+        description: Systemd timer override.
+      unattended_upgrades_apt_daily_oncalendar:
+        type: str
+        description: Apt daily oncalendar.
+      unattended_upgrades_apt_daily_randomizeddelaysec:
+        type: str
+        description: Apt daily randomizeddelaysec.
+      unattended_upgrades_apt_daily_upgrade_oncalendar:
+        type: str
+        description: Apt daily upgrade oncalendar.
+      unattended_upgrades_apt_daily_upgrade_randomizeddelaysec:
+        type: str
+        description: Apt daily upgrade randomizeddelaysec.
+      unattended_upgrades_origins_patterns:
+        type: list
+        elements: str
+        description: Origins-Pattern entries; defaults to the distribution list.
+      unattended_upgrades_download_upgradeable:
+        type: raw
+        description: Optional; download upgradeable.
+      unattended_upgrades_clean_interval:
+        type: raw
+        description: Optional; clean interval.
+      unattended_upgrades_verbose:
+        type: raw
+        description: Optional; verbose.
+      unattended_upgrades_random_sleep:
+        type: raw
+        description: Optional; random sleep.
+      unattended_upgrades_update_days:
+        type: raw
+        description: Optional; update days.
+      unattended_upgrades_syslog_facility:
+        type: raw
+        description: Optional; syslog facility.
+      unattended_upgrades_dl_limit:
+        type: raw
+        description: Optional; dl limit.

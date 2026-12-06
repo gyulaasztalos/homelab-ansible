@@ -1,0 +1,13 @@
+[Unit]
+Description=rclone GUI and remote control API
+After=networking.service
+
+[Service]
+Type=simple
+EnvironmentFile={{ rclone_env_file }}
+ExecStart=/usr/bin/rclone gui --addr :{{ rclone_gui_port }} --api-addr :{{ rclone_api_port }} --rc-allow-origin {{ rclone_gui_origin }} --rc-job-expire-duration 10m --no-open-browser --log-level ERROR
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=default.target

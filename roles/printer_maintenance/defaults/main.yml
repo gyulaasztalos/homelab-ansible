@@ -1,0 +1,10 @@
+---
+# IPP Everywhere printers kept in shape by scheduled test prints:
+# [{name, hostname, options, edible_inks}]
+# edible_inks: daily nozzle check and a weekly purge page (edible inks dry out fast);
+# otherwise a weekly nozzle check.
+printer_maintenance_printers: []
+
+# Owner of the cron jobs and the test pages
+printer_maintenance_user: "{{ ansible_user }}"
+printer_maintenance_dir: "/home/{{ printer_maintenance_user }}"

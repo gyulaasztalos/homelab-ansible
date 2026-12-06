@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Periodically verify the primary interface still has an address
+
+[Timer]
+# First check shortly after boot, then every minute. The failure this guards
+# against is rare but leaves a headless node needing a physical reset, so a
+# cheap poll is worth it.
+OnBootSec={{ general_nm_watchdog_on_boot_sec }}
+OnUnitActiveSec={{ general_nm_watchdog_interval }}
+AccuracySec=10s
+Unit=nm-link-watchdog.service
+
+[Install]
+WantedBy=timers.target

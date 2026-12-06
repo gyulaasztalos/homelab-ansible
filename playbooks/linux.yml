@@ -1,0 +1,67 @@
+---
+- name: Base setup of the Linux hosts
+  hosts: linux
+  become: true
+  pre_tasks:
+    - name: Refresh the apt cache if it is older than an hour
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      changed_when: false
+      tags: [always]
+  roles:
+    - role: general
+      tags: [general]
+    - role: oh_my_zsh
+      tags: [oh_my_zsh]
+    - role: unattended_upgrades
+      tags: [unattended_upgrades]
+    - role: postfix
+      tags: [postfix]
+    - role: nas_client
+      tags: [nas_client]
+
+- name: Raspberry Pi 5 nodes
+  hosts: rpi5
+  become: true
+  roles:
+    - role: rpi5_cluster
+      tags: [rpi5_cluster]
+    - role: oled_display
+      tags: [oled_display]
+    - role: pwm_fan_control
+      tags: [pwm_fan_control]
+    - role: restic_baremetal
+      tags: [restic_baremetal]
+
+- name: Kubernetes (k3s) nodes
+  hosts: k3s_nodes
+  become: true
+  roles:
+    - role: longhorn_host
+      tags: [longhorn_host]
+    - role: one_password
+      tags: [one_password]
+    - role: nut_client
+      tags: [nut_client]
+
+- name: Pi-hole host
+  hosts: rPi
+  become: true
+  roles:
+    - role: ufw
+      tags: [ufw]
+    - role: unbound
+      tags: [unbound]
+    - role: pihole_host
+      tags: [pihole_host]
+    - role: restic_baremetal
+      tags: [restic_baremetal]
+    - role: prometheus.prometheus.node_exporter
+      tags: [node_exporter]
+    - role: promtail
+      tags: [promtail]
+    - role: nut_client
+      tags: [nut_client]
+    - role: printer_maintenance
+      tags: [printer_maintenance]

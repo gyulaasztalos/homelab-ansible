@@ -1,0 +1,46 @@
+#!/bin/bash
+
+# Load the rc API credentials (RCLONE_RC_USER / RCLONE_RC_PASS) from the root-only
+# env file shared with rclone-webui.service, so they never appear in this script
+# or on the rclone command line
+set -a
+source "{{ rclone_env_file }}"
+set +a
+
+JOB_ID=$(/usr/bin/rclone rc --log-file=/var/log/rclone.log --url {{ rclone_url }}/ --json='{"_filter":{ "ExcludeRule": {{ rclone_exclude | tojson }} },"srcFs":"{{ rclone_backup_source }}","dstFs":"b2:{{ rclone_b2_bucket }}/nas-backup/","transfers":{{ rclone_transfers }},"checkers":{{ rclone_transfers }},"fastList": true,"_async": true}' sync/sync --quiet | jq -r '.jobid')
+
+if [[ -z "$JOB_ID" || "$JOB_ID" == "null" ]]
+then
+  echo "$(date '+%Y-%m-%d %H:%M:%S') JOB_ID: $JOB_ID"
+  echo "$(date '+%Y-%m-%d %H:%M:%S') Failed to start async job"
+  /usr/local/bin/rclone_notification.sh failure
+  exit 1
+fi
+
+while true
+do
+
+  STATUS_JSON=$(/usr/bin/rclone rc --url {{ rclone_url }}/ --json="{\"jobid\":\"$JOB_ID\"}" job/status)
+  FINISHED=$(echo "$STATUS_JSON" | jq -r '.finished')
+  SUCCESS=$(echo "$STATUS_JSON" | jq -r '.success')
+
+  if [[ "$FINISHED" == "true" ]]
+  then
+    if [[ "$SUCCESS" == "true" ]]
+    then
+      echo "$(date '+%Y-%m-%d %H:%M:%S') Job finished successfully"
+      TRANSFERED_BYTES=$(/usr/bin/rclone rc --url {{ rclone_url }}/ --json="{\"group\": \"job/${JOB_ID}\"}" core/stats | jq -r '.bytes')
+      TRANSFERED_BYTES_HUMAN=$(numfmt --to=iec --suffix=B ${TRANSFERED_BYTES})
+      echo "$(date '+%Y-%m-%d %H:%M:%S') Transferred: ${TRANSFERED_BYTES_HUMAN}"
+      /usr/local/bin/rclone_notification.sh success "${TRANSFERED_BYTES_HUMAN}"
+      break
+    else
+      echo "$(date '+%Y-%m-%d %H:%M:%S') Job finished with failure"
+      /usr/local/bin/rclone_notification.sh failure
+      break
+    fi
+  else
+    echo "$(date '+%Y-%m-%d %H:%M:%S') Job $JOB_ID still running..."
+    sleep 60
+  fi
+done

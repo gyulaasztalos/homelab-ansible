@@ -1,0 +1,23 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Read config.txt
+      ansible.builtin.slurp:
+        src: /boot/firmware/config.txt
+      register: rpi5_cluster_config
+
+    - name: Check the boot settings
+      ansible.builtin.assert:
+        that: "'dtparam=pciex1_gen=3' in (rpi5_cluster_config.content | b64decode)"
+
+    - name: Read the NIC watchdog unit
+      ansible.builtin.systemd_service:
+        name: nic-watchdog.service
+      register: rpi5_cluster_watchdog
+      check_mode: true
+
+    - name: Check that the NIC watchdog is enabled
+      ansible.builtin.assert:
+        that: rpi5_cluster_watchdog.status.UnitFileState == 'enabled'

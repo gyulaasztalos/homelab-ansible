@@ -1,0 +1,8 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: oled_display
+      vars:
+        oled_display_manage_hardware: false

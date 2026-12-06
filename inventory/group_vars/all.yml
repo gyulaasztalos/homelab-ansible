@@ -1,0 +1,104 @@
+---
+# Central settings of the homelab. Secrets come from 1Password through op run (op.env).
+ansible_user: red
+
+domain: asztalos.net
+internal_domain: "local.{{ domain }}"
+ipv4_range: 10.0.0.0/8
+apprise_url: "https://apprise.{{ internal_domain }}/notify/apprise"
+admin_email: gyula@asztalos.net
+
+# Server network: gateway, Pi-hole DNS servers, ULA prefix
+gateway_ip: 10.10.50.1
+dns4: [10.10.50.31, 10.10.50.5]
+ipv6_ula_prefix: "fdbf:c39a:a943:50"
+dns6: ["{{ ipv6_ula_prefix }}::31", "{{ ipv6_ula_prefix }}::5"]
+
+# MetalLB VIPs (.30-.39); every host routes them via the gateway, one route per address
+metallb_vip_suffixes: "{{ range(30, 40) | list }}"
+# IPv6 half of the k3s service CIDR
+k3s_service_cidr6: "fdbf:c39a:a943:4300::/112"
+# IPv6 VXLAN tunnel MTU on the k3s nodes
+k3s_tunnel_mtu6: 1430
+
+# NAS share every Linux host mounts
+nas_mount_point: /mnt/UNVR-Pro
+
+# general
+general_user_password_hash: "{{ lookup('ansible.builtin.env', 'HOMELAB_USER_PASSWORD_HASH') or undef('HOMELAB_USER_PASSWORD_HASH not set, see op.env') }}"
+general_git_name: Gyula Asztalos
+general_git_email: 137063656+gyulaasztalos@users.noreply.github.com
+general_gateway: "{{ gateway_ip }}"
+general_dns4: "{{ dns4 }}"
+general_ipv6_ula_prefix: "{{ ipv6_ula_prefix }}"
+general_dns6: "{{ dns6 }}"
+general_ipv4_routes: "{{ metallb_vip_suffixes | map('regex_replace', '^(.*)$', '10.10.50.\\1/32 ' ~ gateway_ip) | list }}"
+general_ipv6_vip_routes: >-
+  {{ metallb_vip_suffixes | map('regex_replace', '^(.*)$', ipv6_ula_prefix ~ '::\1/128')
+     | map('community.general.dict_kv', 'ip') | map('combine', {'next_hop': ipv6_ula_prefix ~ '::1'}) | list }}
+# k3s nodes also route the service range, and use the tunnel MTU so their own
+# connections to Services and VIPs fit through flannel; other hosts must not
+# get the MTU, or the kernel ignores the gateway's redirects to the VIPs
+general_ipv6_routes: >-
+  {{ (general_ipv6_vip_routes + [{'ip': k3s_service_cidr6, 'next_hop': ipv6_ula_prefix ~ '::1'}])
+     | map('combine', {'mtu': k3s_tunnel_mtu6}) | list
+     if 'k3s_nodes' in group_names else general_ipv6_vip_routes }}
+
+# nas_client
+nas_client_mounts:
+  - name: UNVR-Pro NFS share
+    type: nfs
+    server: "unvr-pro.{{ internal_domain }}:/"
+    mount_point: "{{ nas_mount_point }}"
+    options: >-
+      soft,timeo=600,retrans=3,nofail,x-systemd.automount,x-systemd.requires=network-online.target,x-systemd.device-timeout=10,x-systemd.idle-timeout=15min
+
+# oh_my_zsh
+oh_my_zsh_users:
+  - username: "{{ ansible_user }}"
+  - username: root
+
+# rpi5_cluster
+rpi5_cluster_nic_watchdog_apprise_host: "{{ apprise_url }}"
+rpi5_cluster_nic_watchdog_apprise_tag_critical: admin
+rpi5_cluster_nic_watchdog_apprise_tag_info: telegram
+
+# restic_baremetal
+restic_baremetal_nas_path: "{{ nas_mount_point }}"
+restic_baremetal_apprise_url: "{{ apprise_url }}"
+restic_baremetal_password: "{{ lookup('ansible.builtin.env', 'HOMELAB_RESTIC_PASSWORD') or undef('HOMELAB_RESTIC_PASSWORD not set, see op.env') }}"
+
+# nut_client: kept stopped and masked while the UPSes are being repaired
+nut_client_service_enabled: false
+nut_client_password: "{{ lookup('ansible.builtin.env', 'HOMELAB_NUT_PASSWORD') or undef('HOMELAB_NUT_PASSWORD not set, see op.env') }}"
+nut_client_server: "homeassistant.{{ internal_domain }}"
+nut_client_ups:
+  - name: apc
+    nut_powervalue: 1
+nut_client_delayed_hosts: [unvr-pro]
+nut_client_email: "{{ admin_email }}"
+nut_client_apprise_url: "{{ apprise_url }}"
+
+# unattended_upgrades: reports go through Mailrise where postfix relays to it
+unattended_upgrades_mail: "{{ 'unattended@mailrise.xyz' if postfix_use_mailrise | default(false) else admin_email }}"
+
+# postfix: the Pi relays through iCloud; the rpi5 nodes through Mailrise
+postfix_relayhost: "[smtp.mail.me.com]:587"
+postfix_sasl_user: asztalos.gyula@icloud.com
+postfix_sasl_password: "{{ lookup('ansible.builtin.env', 'HOMELAB_SMTP_PASSWORD') or undef('HOMELAB_SMTP_PASSWORD not set, see op.env') }}"
+postfix_email: "{{ admin_email }}"
+postfix_mailrise_relayhost: "[mailrise.{{ internal_domain }}]:465"
+postfix_mydestination: >-
+  {{ ansible_facts['hostname'] }}, {{ ansible_facts['hostname'] }}.local, {{ ansible_facts['hostname'] }}.{{ internal_domain }},
+  localhost.localdomain, localhost
+
+# printer_maintenance
+printer_maintenance_printers:
+  - name: L8180
+    hostname: "printer.{{ internal_domain }}"
+    options: ""
+    edible_inks: false
+  - name: L3286
+    hostname: "cake-printer.{{ internal_domain }}"
+    options: "-o cupsPrintQuality=High"
+    edible_inks: true

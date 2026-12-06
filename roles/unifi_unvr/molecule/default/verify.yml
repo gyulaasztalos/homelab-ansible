@@ -1,0 +1,24 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Read the networkd file
+      ansible.builtin.slurp:
+        src: /etc/systemd/network/enp0s2.network
+      register: unifi_unvr_network
+
+    - name: Check the on-link IPv6 route
+      ansible.builtin.assert:
+        that: "'Destination=2001:db8::30/128\nGateway=2001:db8::1\nGatewayOnLink=yes' in (unifi_unvr_network.content | b64decode)"
+
+    - name: Read the transmission group
+      ansible.builtin.getent:
+        database: group
+        key: debian-transmission
+
+    - name: Check its GID and members
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['getent_group']['debian-transmission'][1] == '1113'
+          - "'tester' in ansible_facts['getent_group']['debian-transmission'][2]"

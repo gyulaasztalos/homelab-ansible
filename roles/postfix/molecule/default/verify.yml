@@ -1,0 +1,26 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Check the postfix configuration
+      ansible.builtin.command: postfix check
+      changed_when: false
+
+    - name: Read the relay host setting
+      ansible.builtin.command: postconf -h relayhost
+      register: postfix_relay
+      changed_when: false
+
+    - name: Check the relay host
+      ansible.builtin.assert:
+        that: postfix_relay.stdout == '[smtp.example.com]:587'
+
+    - name: Read the credentials database
+      ansible.builtin.stat:
+        path: /etc/postfix/sasl/sasl_passwd.db
+      register: postfix_sasl_db
+
+    - name: Check the credentials database is root-only
+      ansible.builtin.assert:
+        that: postfix_sasl_db.stat.mode == '0600'

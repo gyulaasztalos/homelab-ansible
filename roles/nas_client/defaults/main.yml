@@ -1,0 +1,13 @@
+---
+# Group that owns the files on the NAS shares, created with a fixed GID
+nas_client_group: sambashare
+nas_client_group_gid: 119
+
+nas_client_packages:
+  - nfs-common
+  - nfs4-acl-tools
+
+# Network shares for /etc/fstab: name, type (nfs/cifs), server, mount_point, options, state.
+# x-systemd.automount defers the mount to first access, so boot never waits for the NAS;
+# soft/timeo/retrans make a vanished server return I/O errors instead of hanging processes.
+nas_client_mounts: []

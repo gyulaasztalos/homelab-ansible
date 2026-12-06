@@ -1,0 +1,14 @@
+---
+# Samba users: [{username, password}]; the accounts must exist
+samba_users: []
+samba_workgroup: HOME
+# Shares are <path>/public, <path>/private and, optionally, <path>/backup/timemachine
+samba_path: /srv/share
+samba_group: sambashare
+samba_group_gid: 119
+
+samba_timemachine_enabled: false
+samba_timemachine_max_size: 1T
+
+# Open the Samba ports in ufw
+samba_firewall: "{{ ufw_enabled | default(false) }}"

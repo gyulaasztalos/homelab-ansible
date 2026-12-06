@@ -1,0 +1,32 @@
+---
+# Origins to upgrade from; unset = the distribution's list in vars/
+# unattended_upgrades_origins_patterns: []
+unattended_upgrades_package_blacklist: []
+unattended_upgrades_autofix_interrupted_dpkg: true
+unattended_upgrades_minimal_steps: true
+unattended_upgrades_install_on_shutdown: false
+
+# Report mail; empty sends none
+unattended_upgrades_mail: ""
+unattended_upgrades_mail_sender: "root@{{ ansible_host | lower }}"
+unattended_upgrades_mail_only_on_error: false
+unattended_upgrades_mail_report: on-change
+
+unattended_upgrades_remove_unused_dependencies: true
+unattended_upgrades_remove_new_unused_dependencies: true
+unattended_upgrades_remove_unused_kernel_packages: true
+unattended_upgrades_automatic_reboot: false
+unattended_upgrades_automatic_reboot_time: false
+unattended_upgrades_ignore_apps_require_restart: false
+unattended_upgrades_syslog_enable: false
+unattended_upgrades_update_package_list: 1
+unattended_upgrades_autoclean_interval: 7
+unattended_upgrades_dpkg_options: []
+unattended_upgrades_only_on_ac_power: true
+
+# Override the apt-daily timer schedules
+unattended_upgrades_systemd_timer_override: false
+unattended_upgrades_apt_daily_oncalendar: "*-*-* 6,18:00"
+unattended_upgrades_apt_daily_randomizeddelaysec: "12h"
+unattended_upgrades_apt_daily_upgrade_oncalendar: "*-*-* 6:00"
+unattended_upgrades_apt_daily_upgrade_randomizeddelaysec: "60m"

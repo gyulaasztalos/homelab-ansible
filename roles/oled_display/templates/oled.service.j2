@@ -1,0 +1,13 @@
+[Unit]
+Description=Starts oled display
+After=network.target
+
+[Service]
+User=root
+Environment=PYTHONPATH="/root/luma.examples/examples:$PYTHONPATH"
+ExecStart=python3 /usr/local/bin/sys_info_extended.py -d ssd1306 --height 32 -r2
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

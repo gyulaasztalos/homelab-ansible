@@ -1,0 +1,24 @@
+---
+- name: Ensure unbound is installed
+  ansible.builtin.apt:
+    name: unbound
+    state: present
+  tags: [unbound, install]
+
+- name: Ensure the unbound config directory exists
+  ansible.builtin.file:
+    path: "{{ unbound_etc }}"
+    state: directory
+    mode: "0755"
+  tags: [unbound, config]
+
+- name: Ensure the unbound config files are present
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ unbound_etc }}/{{ item }}"
+    mode: "0644"
+  loop:
+    - unbound.conf
+    - forward-records.conf
+  notify: Restart unbound
+  tags: [unbound, config]

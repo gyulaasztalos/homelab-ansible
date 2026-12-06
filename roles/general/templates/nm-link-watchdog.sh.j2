@@ -1,0 +1,39 @@
+#!/bin/bash
+# {{ ansible_managed }}
+#
+# Re-activate the primary NetworkManager profile if the link is up but the
+# interface has no global IPv4 address.
+#
+# After a carrier flap NetworkManager can treat the interface as externally
+# managed and never re-activate its profile; a dispatcher script would not fire
+# in that case either, hence a poll.
+
+set -u
+
+IFACE="{{ general_nm_watchdog_interface }}"
+CONN="{{ general_nm_watchdog_connection }}"
+TAG="nm-link-watchdog"
+
+# No interface, nothing to do (do not fight a genuinely absent NIC).
+[ -e "/sys/class/net/${IFACE}/carrier" ] || exit 0
+
+# Only act when the link is up, so an unplugged cable does not flap the profile
+CARRIER="$(cat "/sys/class/net/${IFACE}/carrier" 2>/dev/null || echo 0)"
+[ "${CARRIER}" = "1" ] || exit 0
+
+# A global IPv4 on the interface means the profile is applied. Link-local
+# (169.254/16) does not count.
+if ip -4 addr show dev "${IFACE}" scope global 2>/dev/null | grep -q 'inet '
+then
+    exit 0
+fi
+
+logger -t "${TAG}" "carrier up on ${IFACE} but no global IPv4 — re-activating '${CONN}'"
+
+if nmcli connection up "${CONN}" ifname "${IFACE}" >/dev/null 2>&1
+then
+    logger -t "${TAG}" "re-activated '${CONN}' on ${IFACE}"
+else
+    logger -t "${TAG}" "FAILED to re-activate '${CONN}' on ${IFACE}"
+    exit 1
+fi

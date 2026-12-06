@@ -1,0 +1,4 @@
+---
+# Domain dnsmasq on a UniFi gateway answers locally (local=/<domain>/); the
+# firmware regenerates dnsmasq's config, so a path unit puts the line back
+udm_local_domain_name: home.arpa

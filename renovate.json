@@ -1,0 +1,59 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "automergeSchedule": [
+    "after 5am and before 4pm every weekday",
+    "every weekend"
+  ],
+  "timezone": "Europe/Budapest",
+  "lockFileMaintenance": {
+    "enabled": true
+  },
+  "packageRules": [
+    {
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "CI updates merge themselves, majors included",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "automerge": true
+    }
+  ],
+  "platformAutomerge": false,
+  "rebaseWhen": "conflicted",
+  "customManagers": [
+    {
+      "description": "Versions pinned in role defaults and inventory vars, marked with a renovate comment",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)defaults/main\\.ya?ml$/",
+        "/^inventory/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n\\s*\\S+: \"?(?<currentValue>[^\"\\s]+)\"?"
+      ]
+    },
+    {
+      "description": "Git checkouts pinned to a commit, tracking a branch",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)defaults/main\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=git-refs depName=(?<depName>\\S+) currentValue=(?<currentValue>\\S+)\\n\\s*\\S+: \"?(?<currentDigest>[0-9a-f]{40})\"?"
+      ],
+      "datasourceTemplate": "git-refs"
+    }
+  ]
+}

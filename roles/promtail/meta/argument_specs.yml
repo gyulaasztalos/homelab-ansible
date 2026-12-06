@@ -1,0 +1,79 @@
+---
+argument_specs:
+  main:
+    short_description: Promtail log shipper at a pinned release (based on patrickjahns.promtail)
+    options:
+      promtail_version:
+        type: str
+        description: 'Promtail is end-of-life upstream; 2.9.x still runs on armv6 boards renovate: datasource=github-releases depName=grafana/loki
+          extractVersion=^v(?<version>2\..*)$'
+      promtail_dist_url:
+        type: str
+        description: Dist url.
+      promtail_checksum_url:
+        type: str
+        description: Checksum url.
+      promtail_install_dir:
+        type: str
+        description: Install dir.
+      promtail_config_dir:
+        type: str
+        description: Config dir.
+      promtail_config_file_sd_dir:
+        type: str
+        description: Config file sd dir.
+      promtail_config_file:
+        type: str
+        description: Config file.
+      promtail_config_expand_env:
+        type: bool
+        description: Config expand env.
+      promtail_system_user:
+        type: str
+        description: System user.
+      promtail_system_group:
+        type: str
+        description: System group.
+      promtail_user_additional_groups:
+        type: str
+        description: User additional groups.
+      promtail_systemd_service:
+        type: str
+        description: Systemd service.
+      promtail_extra_args:
+        type: list
+        description: Extra args.
+        elements: str
+      promtail_log_level:
+        type: str
+        description: Log level.
+      promtail_config_server:
+        type: dict
+        description: Config server.
+      promtail_loki_server_url:
+        type: str
+        description: Loki server url.
+      promtail_config_clients:
+        type: list
+        description: Config clients.
+        elements: dict
+      promtail_positions_directory:
+        type: str
+        description: Positions directory.
+      promtail_config_positions:
+        type: dict
+        description: Config positions.
+      promtail_config_scrape_configs:
+        type: list
+        description: Ships /var/log by default, labelled with the host name
+        elements: dict
+      promtail_config_include_default_file_sd_config:
+        type: bool
+        description: Config include default file sd config.
+      promtail_config_default_file_sd_config:
+        type: list
+        description: Config default file sd config.
+        elements: dict
+      promtail_target_config:
+        type: dict
+        description: Target config.

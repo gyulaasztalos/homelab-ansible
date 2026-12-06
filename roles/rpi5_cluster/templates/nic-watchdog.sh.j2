@@ -1,0 +1,247 @@
+#!/bin/bash
+# {{ ansible_managed }}
+#
+# Recovers the Raspberry Pi 5 on-board NIC (macb driver) from a stuck transmit
+# queue. Acts only after the probes fail AND the kernel has logged a TX queue
+# timeout, so an upstream outage never triggers it. Escalates from reconfiguring
+# the interface to rebinding the driver to a rate-limited reboot.
+
+set -uo pipefail
+
+INTERFACE="{{ rpi5_cluster_nic_watchdog_interface }}"
+PROBE_TARGETS=({% for TARGET in rpi5_cluster_nic_watchdog_probe_targets %}"{{ TARGET }}" {% endfor %})
+PROBE_INTERVAL="{{ rpi5_cluster_nic_watchdog_probe_interval }}"
+FAILURE_THRESHOLD="{{ rpi5_cluster_nic_watchdog_failure_threshold }}"
+REBOOT_ENABLED="{{ rpi5_cluster_nic_watchdog_reboot_enabled | bool | lower }}"
+REBOOT_COOLDOWN="{{ rpi5_cluster_nic_watchdog_reboot_cooldown }}"
+REBOOT_STAMP="{{ rpi5_cluster_nic_watchdog_state_dir }}/last-reboot"
+NOTIFY_ENABLED="{{ rpi5_cluster_nic_watchdog_apprise_enabled | bool | lower }}"
+NOTIFY_SCRIPT="/usr/local/bin/nic-watchdog-notify.sh"
+NOTIFY_SPOOL="{{ rpi5_cluster_nic_watchdog_state_dir }}/notify.spool"
+NOTIFY_RETRY_INTERVAL="{{ rpi5_cluster_nic_watchdog_apprise_retry_interval }}"
+NOTIFY_STARTUP_JITTER="{{ rpi5_cluster_nic_watchdog_apprise_startup_jitter }}"
+
+# Logs go to the journal through stdout
+function log
+{
+  echo "[nic-watchdog] $*"
+}
+
+# Best effort: a notification must never delay or abort a recovery
+function notify
+{
+  if [ "${NOTIFY_ENABLED}" != "true" ]
+  then
+    return 0
+  fi
+
+  if [ ! -x "${NOTIFY_SCRIPT}" ]
+  then
+    return 0
+  fi
+
+  "${NOTIFY_SCRIPT}" "$@" > /dev/null 2>&1 || true
+}
+
+# Up as soon as any target answers through the watched interface
+function network_is_up
+{
+  local TARGET
+
+  for TARGET in "${PROBE_TARGETS[@]}"
+  do
+    if ping -c 1 -W 2 -I "${INTERFACE}" "${TARGET}" > /dev/null 2>&1
+    then
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+# Step 1: deconfigure and reconfigure the interface, like replugging the cable
+function reset_interface
+{
+  log "step 1/3: deconfiguring and reconfiguring ${INTERFACE}"
+  notify step1
+
+  nmcli device disconnect "${INTERFACE}" > /dev/null 2>&1
+  ip link set "${INTERFACE}" down
+  sleep 3
+  ip link set "${INTERFACE}" up
+  nmcli device connect "${INTERFACE}" > /dev/null 2>&1
+
+  # Give DHCP and the VLANs time to come back
+  sleep 15
+}
+
+# Step 2: unbind and rebind the driver to re-initialise the controller.
+# The sysfs paths disappear on unbind, so they are resolved first.
+function rebind_driver
+{
+  local DEVICE_PATH
+  local DRIVER_PATH
+  local DEVICE_ID
+
+  DEVICE_PATH=$(readlink -f "/sys/class/net/${INTERFACE}/device" 2>/dev/null)
+  DRIVER_PATH=$(readlink -f "/sys/class/net/${INTERFACE}/device/driver" 2>/dev/null)
+
+  if [ -z "${DEVICE_PATH}" ] || [ -z "${DRIVER_PATH}" ]
+  then
+    log "step 2/3: cannot resolve device or driver path, skipping rebind"
+    return 1
+  fi
+
+  DEVICE_ID=$(basename "${DEVICE_PATH}")
+
+  log "step 2/3: rebinding ${DEVICE_ID} on $(basename "${DRIVER_PATH}")"
+  notify step2
+  echo "${DEVICE_ID}" > "${DRIVER_PATH}/unbind" 2>/dev/null
+  sleep 5
+  echo "${DEVICE_ID}" > "${DRIVER_PATH}/bind" 2>/dev/null
+
+  # The interface is new, so NetworkManager needs longer to reapply its connections
+  sleep 25
+  nmcli device connect "${INTERFACE}" > /dev/null 2>&1
+  sleep 10
+}
+
+# A TX queue timeout in the kernel log tells a wedged NIC from an upstream outage
+function tx_queue_has_hung
+{
+  journalctl -k --since "-15 min" 2>/dev/null | grep -q "NETDEV WATCHDOG"
+}
+
+function reboot_is_allowed
+{
+  local LAST_REBOOT
+  local NOW
+
+  if [ "${REBOOT_ENABLED}" != "true" ]
+  then
+    log "reboot disabled by configuration"
+    return 1
+  fi
+
+  if [ -f "${REBOOT_STAMP}" ]
+  then
+    LAST_REBOOT=$(cat "${REBOOT_STAMP}" 2>/dev/null || echo 0)
+    NOW=$(date +%s)
+
+    if [ $((NOW - LAST_REBOOT)) -lt "${REBOOT_COOLDOWN}" ]
+    then
+      log "last watchdog reboot was $((NOW - LAST_REBOOT))s ago, inside the ${REBOOT_COOLDOWN}s cooldown; refusing to reboot"
+      return 1
+    fi
+  fi
+
+  return 0
+}
+
+function recover
+{
+  # No notification for an upstream outage: it hits every node at once
+  if ! tx_queue_has_hung
+  then
+    log "no connectivity on ${INTERFACE} after ${FAILURE_THRESHOLD} probes, but no TX queue timeout in the kernel log - this looks like an upstream network fault, not a wedged NIC; leaving the interface alone"
+    return 1
+  fi
+
+  log "no connectivity on ${INTERFACE} after ${FAILURE_THRESHOLD} probes, starting recovery"
+  notify degraded "Probe targets: ${PROBE_TARGETS[*]}"
+
+  reset_interface
+  if network_is_up
+  then
+    log "recovered after interface reconfigure"
+    notify recovered "Recovered at step 1/3 - interface reconfigure."
+    return 0
+  fi
+
+  rebind_driver
+  if network_is_up
+  then
+    log "recovered after driver rebind"
+    notify recovered "Recovered at step 2/3 - macb driver rebind."
+    return 0
+  fi
+
+  if reboot_is_allowed
+  then
+    log "recovery failed, rebooting now"
+    notify reboot "Steps 1 and 2 did not restore ${INTERFACE}."
+    date +%s > "${REBOOT_STAMP}"
+    sync
+    systemctl reboot
+    # Wait for systemd instead of looping meanwhile
+    sleep 120
+    return 0
+  fi
+
+  log "recovery failed and reboot not permitted, will keep probing"
+  notify failed "Steps 1 and 2 did not restore ${INTERFACE} and the reboot guard declined."
+  return 1
+}
+
+function notifications_pending
+{
+  [ -s "${NOTIFY_SPOOL}" ]
+}
+
+# Retry queued notifications periodically while the network is up
+function retry_pending_notifications
+{
+  if ! notifications_pending
+  then
+    return 0
+  fi
+
+  if [ $((SECONDS - LAST_NOTIFY_FLUSH)) -lt "${NOTIFY_RETRY_INTERVAL}" ]
+  then
+    return 0
+  fi
+
+  LAST_NOTIFY_FLUSH=${SECONDS}
+  notify flush
+}
+
+FAILURE_COUNT=0
+
+log "started: watching ${INTERFACE}, probing ${PROBE_TARGETS[*]} every ${PROBE_INTERVAL}s"
+
+# Send anything queued before a restart or reboot. A random delay keeps nodes
+# that start together from flushing at the same moment.
+if notifications_pending
+then
+  sleep $((RANDOM % (NOTIFY_STARTUP_JITTER + 1)))
+fi
+
+notify flush
+LAST_NOTIFY_FLUSH=${SECONDS}
+
+while true
+do
+  if network_is_up
+  then
+    if [ "${FAILURE_COUNT}" -gt 0 ]
+    then
+      log "connectivity restored after ${FAILURE_COUNT} failed probe(s)"
+    fi
+
+    FAILURE_COUNT=0
+    retry_pending_notifications
+    sleep "${PROBE_INTERVAL}"
+    continue
+  fi
+
+  FAILURE_COUNT=$((FAILURE_COUNT + 1))
+  log "probe failed (${FAILURE_COUNT}/${FAILURE_THRESHOLD})"
+
+  if [ "${FAILURE_COUNT}" -ge "${FAILURE_THRESHOLD}" ]
+  then
+    recover
+    FAILURE_COUNT=0
+  fi
+
+  sleep "${PROBE_INTERVAL}"
+done

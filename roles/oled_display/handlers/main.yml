@@ -1,0 +1,7 @@
+---
+- name: Restart oled
+  ansible.builtin.systemd_service:
+    name: oled
+    state: restarted
+    daemon_reload: true
+  when: oled_display_manage_hardware

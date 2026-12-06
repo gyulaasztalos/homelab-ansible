@@ -1,0 +1,13 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Read the print cron file
+      ansible.builtin.slurp:
+        src: /etc/cron.d/print-nozzle-test
+      register: printer_maintenance_cron
+
+    - name: Check the weekly nozzle check job
+      ansible.builtin.assert:
+        that: "'0 10 * * 5 tester /usr/bin/lp -d Inkjet  /home/tester/nozzle_check.pdf' in (printer_maintenance_cron.content | b64decode)"

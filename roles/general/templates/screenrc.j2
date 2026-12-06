@@ -1,0 +1,35 @@
+{% raw %}
+# Turn off that annoying start up message
+startup_message off
+
+# Turn the even more annoying whole-screen-flash-on-tab-complete "feature"
+vbell off
+
+# screen keystroke is ctrl-w
+escape ^Ww
+
+backtick 1 60 60 awk '/MemTotal:/{total=$2};/^MemFree:/{free=$2};/^Buffers:/{buffers=$2};/^Cached:/{cached=$2};END{print int((free+buffers+cached)*100/total)}' /proc/meminfo
+backtick 2 60 60 awk '{print $1}' /proc/loadavg
+backtick 3 60 60 hostname
+
+#backtick 11 5 5 echo -e "\005{..r}haho"
+# Window list at the bottom. hostname, centered tabs and redmarked active windows:
+hardstatus on
+hardstatus alwayslastline
+hardstatus string '%{= k{% endraw %}{{ general_screen_color_1 }}{% raw %}}[%= %{w}%-Lw%{R}[%{{% endraw %}{{ general_screen_color_1 }}{% raw %}}%n*%f%t%{R}]%{w}%+Lw%= %{{% endraw %}{{ general_screen_color_1 }}{% raw %}}]'
+
+autodetach on
+
+term screen-256color
+termcapinfo screen* ti@:te@
+
+defscrollback 50000
+shell -${SHELL}
+
+#The MOONITOR line
+caption always "%{= k{% endraw %}{{ general_screen_color_1 }}{% raw %}}[ %{R}%3` %{{% endraw %}{{ general_screen_color_1 }}{% raw %}}] %= [ %{w}RAM = %{{% endraw %}{{ general_screen_color_2 }}{% raw %}}%1` %{{% endraw %}{{ general_screen_color_1 }}{% raw %}}][ %{w}LOAD = %{{% endraw %}{{ general_screen_color_2 }}{% raw %}}%2` %{{% endraw %}{{ general_screen_color_1 }}{% raw %}}] %= [%{{% endraw %}{{ general_screen_color_2 }}{% raw %}} %Y-%m-%d %{{% endraw %}{{ general_screen_color_1 }}{% raw %}}%c %{{% endraw %}{{ general_screen_color_2 }}{% raw %}}]"
+
+# for ctrl right and left arrows
+bindkey ^[[1;2D prev
+bindkey ^[[1;2C next
+{% endraw %}

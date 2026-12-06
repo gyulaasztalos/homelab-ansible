@@ -1,0 +1,19 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Run unattended-upgrade without changing anything
+      ansible.builtin.command: unattended-upgrade --dry-run
+      changed_when: false
+
+    - name: Read the configuration
+      ansible.builtin.slurp:
+        src: /etc/apt/apt.conf.d/90-ansible-unattended-upgrades
+      register: unattended_upgrades_conf
+
+    - name: Check the mail and origin settings
+      ansible.builtin.assert:
+        that:
+          - "'Unattended-Upgrade::Mail \"root@localhost\";' in (unattended_upgrades_conf.content | b64decode)"
+          - "'label=Debian-Security' in (unattended_upgrades_conf.content | b64decode)"

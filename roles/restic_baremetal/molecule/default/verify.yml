@@ -1,0 +1,26 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Read the environment file
+      ansible.builtin.stat:
+        path: /etc/restic/env.sh
+      register: restic_baremetal_env
+
+    - name: Check that the environment file is root-only
+      ansible.builtin.assert:
+        that: restic_baremetal_env.stat.mode == '0600'
+
+    - name: Read the repository with the configured password
+      ansible.builtin.shell: . /etc/restic/env.sh && restic cat config
+      changed_when: false
+
+    - name: Read the cron file
+      ansible.builtin.slurp:
+        src: /etc/cron.d/restic
+      register: restic_baremetal_cron
+
+    - name: Check that the backup job is scheduled
+      ansible.builtin.assert:
+        that: "'11 0 * * * root restic_backup.sh' in (restic_baremetal_cron.content | b64decode)"

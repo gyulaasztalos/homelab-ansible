@@ -1,0 +1,25 @@
+---
+# Turn the UniFi NVR into a plain NAS: stop UniFi Protect
+unifi_unvr_stop_protect: true
+
+# Shared groups and the transmission account, with the same IDs as on the clients
+unifi_unvr_share_group: sambashare
+unifi_unvr_share_group_gid: 119
+unifi_unvr_transmission_user: debian-transmission
+unifi_unvr_transmission_uid: 1113
+unifi_unvr_transmission_gid: 1113
+# Users added to the transmission group (e.g. the Samba users)
+unifi_unvr_transmission_members: []
+
+unifi_unvr_packages:
+  - cron
+  - iftop
+
+# systemd-networkd file of the LAN interface, and the routes it gets
+unifi_unvr_network_file: /etc/systemd/network/enp0s2.network
+# [{destination, gateway, on_link (optional)}]
+unifi_unvr_routes: []
+
+# systemd-resolved servers
+unifi_unvr_dns: ""
+unifi_unvr_fallback_dns: 1.1.1.1

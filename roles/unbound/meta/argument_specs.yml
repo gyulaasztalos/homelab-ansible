@@ -1,0 +1,20 @@
+---
+argument_specs:
+  main:
+    short_description: Unbound local resolver
+    options:
+      unbound_etc:
+        type: str
+        description: Unbound configuration directory.
+      unbound_interface:
+        type: str
+        description: Listen address and port.
+      unbound_root_anchor:
+        type: str
+        description: DNSSEC root trust anchor file.
+      unbound_user:
+        type: str
+        description: User unbound drops privileges to.
+      unbound_chroot:
+        type: bool
+        description: Run unbound chrooted into unbound_etc.

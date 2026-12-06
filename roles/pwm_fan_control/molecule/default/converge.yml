@@ -1,0 +1,8 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: pwm_fan_control
+      vars:
+        pwm_fan_control_manage_service: false

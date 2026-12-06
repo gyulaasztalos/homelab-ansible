@@ -1,0 +1,2 @@
+---
+general_user_home: "{{ ansible_facts['getent_passwd'][general_user][4] }}"

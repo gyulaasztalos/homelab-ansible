@@ -1,0 +1,23 @@
+---
+- name: Ensure the Longhorn host packages are installed
+  ansible.builtin.apt:
+    name: "{{ longhorn_host_packages }}"
+    state: present
+  tags: [longhorn_host, install]
+
+- name: Ensure the kernel modules are loaded now and at boot
+  community.general.modprobe:
+    name: "{{ item }}"
+    state: present
+    persistent: present
+  loop: "{{ longhorn_host_modules }}"
+  tags: [longhorn_host, config, molecule-notest]
+
+- name: Ensure the iSCSI services are enabled and running
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop: "{{ longhorn_host_services }}"
+  # open-iscsi only stays up with iSCSI sessions, which a test container has none of
+  tags: [longhorn_host, service, molecule-idempotence-notest]

@@ -1,0 +1,7 @@
+---
+pihole_host_cert_command: >-
+  set -o pipefail; umask 077;
+  kubectl get secret {{ pihole_host_cert_secret }} -n {{ pihole_host_cert_namespace }}
+  -o jsonpath='{.data.tls\.key}{"\n"}{.data.tls\.crt}' | base64 -d > {{ pihole_host_cert_file }}.new
+  && chown pihole:pihole {{ pihole_host_cert_file }}.new
+  && mv {{ pihole_host_cert_file }}.new {{ pihole_host_cert_file }}

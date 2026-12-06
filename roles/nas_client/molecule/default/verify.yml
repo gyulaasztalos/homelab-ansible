@@ -1,0 +1,22 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Read fstab
+      ansible.builtin.slurp:
+        src: /etc/fstab
+      register: nas_client_fstab
+
+    - name: Check that the share is in fstab
+      ansible.builtin.assert:
+        that: "'nas.example.com:/ /mnt/nas nfs' in (nas_client_fstab.content | b64decode)"
+
+    - name: Read the share group
+      ansible.builtin.getent:
+        database: group
+        key: sambashare
+
+    - name: Check the share group's GID
+      ansible.builtin.assert:
+        that: ansible_facts['getent_group']['sambashare'][1] == '119'

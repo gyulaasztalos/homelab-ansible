@@ -1,0 +1,3 @@
+---
+- name: Raspberry Pi repository
+  ansible.builtin.import_playbook: ../../../../.config/molecule/prepare_raspberrypi.yml

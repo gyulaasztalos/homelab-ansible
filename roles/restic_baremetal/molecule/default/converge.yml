@@ -1,0 +1,10 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: restic_baremetal
+      vars:
+        restic_baremetal_nas_path: /srv/nas
+        restic_baremetal_password: molecule-only
+        restic_baremetal_apprise_url: http://localhost/notify

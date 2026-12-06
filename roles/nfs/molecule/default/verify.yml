@@ -1,0 +1,23 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Read the ganesha unit
+      ansible.builtin.systemd_service:
+        name: nfs-ganesha
+      register: nfs_ganesha_unit
+      check_mode: true
+
+    - name: Check that ganesha is enabled
+      ansible.builtin.assert:
+        that: nfs_ganesha_unit.status.UnitFileState == 'enabled'
+
+    - name: Read the share link
+      ansible.builtin.stat:
+        path: "/mnt/{{ ansible_facts['hostname'] }}"
+      register: nfs_link
+
+    - name: Check that the share is linked
+      ansible.builtin.assert:
+        that: nfs_link.stat.lnk_source == '/srv/share'

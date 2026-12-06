@@ -1,0 +1,36 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Read root's .bashrc
+      ansible.builtin.slurp:
+        src: /root/.bashrc
+      register: general_root_bashrc
+
+    - name: Check that the extra line closes root's .bashrc
+      ansible.builtin.assert:
+        that: (general_root_bashrc.content | b64decode).endswith('fi\n\nexport EXAMPLE=1\n')
+
+    - name: Read the login user's dotfiles
+      ansible.builtin.stat:
+        path: "/home/tester/{{ item }}"
+      loop: [.bashrc, .screenrc, .gitconfig]
+      register: general_dotfiles
+
+    - name: Check the dotfiles belong to the login user
+      ansible.builtin.assert:
+        that: item.stat.pw_name == 'tester'
+      loop: "{{ general_dotfiles.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Read the link watchdog timer
+      ansible.builtin.systemd_service:
+        name: nm-link-watchdog.timer
+      register: general_watchdog
+      check_mode: true
+
+    - name: Check that the timer is enabled
+      ansible.builtin.assert:
+        that: general_watchdog.status.UnitFileState == 'enabled'

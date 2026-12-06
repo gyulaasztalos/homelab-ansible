@@ -1,0 +1,22 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Read the package facts
+      ansible.builtin.package_facts:
+
+    - name: Check that the Longhorn host packages are installed
+      ansible.builtin.assert:
+        that: item in ansible_facts['packages']
+      loop: [nfs-common, open-iscsi, cryptsetup]
+
+    - name: Read the iscsid unit
+      ansible.builtin.systemd_service:
+        name: iscsid
+      register: longhorn_host_iscsid
+      check_mode: true
+
+    - name: Check that iscsid is enabled
+      ansible.builtin.assert:
+        that: longhorn_host_iscsid.status.UnitFileState == 'enabled'

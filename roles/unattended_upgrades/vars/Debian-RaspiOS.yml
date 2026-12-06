@@ -1,0 +1,8 @@
+---
+unattended_upgrades__default_origins:
+  - 'origin=Debian,codename=${distro_codename}-updates'
+  - 'origin=Debian,codename=${distro_codename}-proposed-updates'
+  - 'origin=Debian,codename=${distro_codename},label=Debian'
+  - 'origin=Debian,codename=${distro_codename},label=Debian-Security'
+  - 'origin=Debian,codename=${distro_codename}-security,label=Debian-Security'
+  - 'origin=Raspberry Pi Foundation,codename=${distro_codename},label=Raspberry Pi Foundation'

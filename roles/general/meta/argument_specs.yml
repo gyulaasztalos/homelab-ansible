@@ -1,0 +1,102 @@
+---
+argument_specs:
+  main:
+    short_description: Base setup of a Debian host - tools, shell dotfiles, NetworkManager addressing and routes, link watchdog, sysctls
+    options:
+      general_packages:
+        type: list
+        description: Packages.
+        elements: str
+      general_packages_absent:
+        type: list
+        description: Packages absent.
+        elements: str
+      general_user:
+        type: str
+        description: Login user that gets the dotfiles and the password
+      general_user_password_hash:
+        type: str
+        description: Password hash of the login user; empty leaves it alone
+        no_log: true
+      general_ps1_color:
+        type: str
+        description: Shell and tool settings for root and the login user
+      general_screen_color_1:
+        type: str
+        description: Screen color 1.
+      general_screen_color_2:
+        type: str
+        description: Screen color 2.
+      general_git_name:
+        type: str
+        description: Git name.
+      general_git_email:
+        type: str
+        description: Git email.
+      general_bashrc_root_lines:
+        type: list
+        description: Extra lines at the end of root's .bashrc
+        elements: str
+      general_nm_connection:
+        type: str
+        description: NetworkManager profile of the wired interface
+      general_static_ip:
+        type: str
+        description: Static IPv4; leave general_static_ip empty to keep DHCP
+      general_ipv4_prefix:
+        type: int
+        description: Ipv4 prefix.
+      general_gateway:
+        type: str
+        description: Gateway.
+      general_dns4:
+        type: list
+        description: Dns4.
+        elements: str
+      general_ipv4_routes:
+        type: list
+        description: Ipv4 routes.
+        elements: str
+      general_ipv6_ula_prefix:
+        type: str
+        description: 'Static IPv6: <ula_prefix><token>/64 next to SLAAC; leave the token empty to skip'
+      general_ipv6_token:
+        type: str
+        description: Ipv6 token.
+        no_log: true
+      general_dns6:
+        type: list
+        description: Dns6.
+        elements: str
+      general_ipv6_routes:
+        type: list
+        description: 'IPv6 routes: [{ip, next_hop, mtu (optional)}]'
+        elements: str
+      general_ipv6_dns_priority:
+        type: int
+        description: DNS priority of the IPv6 servers; below the IPv4 default (100) lists them first
+      general_vlans:
+        type: list
+        description: 'VLAN subinterfaces without addresses: [{id, device}]'
+        elements: str
+      general_nm_watchdog_enabled:
+        type: bool
+        description: Re-activates the profile when the link is up but the interface has no address
+      general_nm_watchdog_interface:
+        type: str
+        description: Nm watchdog interface.
+      general_nm_watchdog_connection:
+        type: str
+        description: Nm watchdog connection.
+      general_nm_watchdog_on_boot_sec:
+        type: str
+        description: Nm watchdog on boot sec.
+      general_nm_watchdog_interval:
+        type: str
+        description: Nm watchdog interval.
+      general_sysctl_file:
+        type: str
+        description: Sysctl file.
+      general_sysctl:
+        type: dict
+        description: Sysctl.

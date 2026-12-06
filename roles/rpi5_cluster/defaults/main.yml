@@ -1,0 +1,69 @@
+---
+rpi5_cluster_packages:
+  - nvme-cli
+  - smartmontools
+  - cron
+
+# Lines kept in /boot/firmware/config.txt (a reboot applies them)
+rpi5_cluster_boot_config:
+  - dtoverlay=disable-bt
+  - dtoverlay=disable-wifi
+  - dtparam=audio=off
+  - dtparam=pciex1
+  - dtparam=pciex1_gen=3
+  - dtparam=act_led_gpio=26
+  - dtparam=act_led_trigger=heartbeat
+  - "# usb_max_current_enable=1"
+  - gpio=8=op,dh
+  - gpio=5=op,dh
+  - gpio=6=op,dh
+  - gpio=7=op,dh
+
+rpi5_cluster_sysctl_file: /etc/sysctl.d/99-sysctl.conf
+rpi5_cluster_sysctl:
+  vm.overcommit_memory: 0
+  vm.lowmem_reserve_ratio: 32 0 32 0
+  # Only matters if swap is turned back on
+  vm.swappiness: 10
+  # Every root container on a node shares the per-user inotify instance limit
+  fs.inotify.max_user_instances: 512
+
+# Weekly prune of unused container images
+rpi5_cluster_image_prune_schedule: { minute: "15", hour: "11", weekday: "3" }
+
+# Persistent journal and its size cap
+rpi5_cluster_journal_max_use: 5G
+
+# MemoryLow for the k3s unit: reclaim takes from pods before the control plane.
+# Best-effort, unlike MemoryMin, so pods are not pushed into the OOM killer.
+rpi5_cluster_k3s_memory_protection_enabled: true
+rpi5_cluster_k3s_memory_low: 2G
+
+# Swap: false turns it off and removes dphys-swapfile, true reinstalls it
+rpi5_cluster_swap_enabled: false
+# RAM that must stay available after swapoff pages everything back in
+rpi5_cluster_swapoff_min_headroom_mib: 1024
+
+# Watchdog that recovers the on-board NIC from a stuck macb transmit queue.
+# Acts only after a kernel TX queue timeout and lost probes to every target:
+# reconfigure, then rebind the driver, then (last resort) reboot.
+rpi5_cluster_nic_watchdog_enabled: true
+rpi5_cluster_nic_watchdog_interface: eth0
+rpi5_cluster_nic_watchdog_state_dir: /var/lib/nic-watchdog
+rpi5_cluster_nic_watchdog_probe_targets:
+  - "{{ ansible_facts['default_ipv4']['gateway'] | default('10.10.50.1') }}"
+rpi5_cluster_nic_watchdog_probe_interval: 20
+rpi5_cluster_nic_watchdog_failure_threshold: 6
+rpi5_cluster_nic_watchdog_reboot_enabled: true
+rpi5_cluster_nic_watchdog_reboot_cooldown: 3600
+
+# Apprise notifications; spooled while the node is offline
+rpi5_cluster_nic_watchdog_apprise_enabled: true
+rpi5_cluster_nic_watchdog_apprise_host: ""
+rpi5_cluster_nic_watchdog_apprise_tag_critical: critical
+rpi5_cluster_nic_watchdog_apprise_tag_info: info
+rpi5_cluster_nic_watchdog_apprise_spool_max: 50
+# Seconds between deliveries, start-up jitter and retry interval (notification service rate limits)
+rpi5_cluster_nic_watchdog_apprise_pace: 4
+rpi5_cluster_nic_watchdog_apprise_startup_jitter: 60
+rpi5_cluster_nic_watchdog_apprise_retry_interval: 300

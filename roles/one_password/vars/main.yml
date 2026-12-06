@@ -1,0 +1,7 @@
+---
+one_password_key_url: https://downloads.1password.com/linux/keys/1password.asc
+one_password_key_file: /etc/apt/trusted.gpg.d/1password.asc
+one_password_keyring_file: /usr/share/keyrings/1password-archive-keyring.gpg
+one_password_debsig_id: AC2D62742012EA22
+one_password_policy_url: https://downloads.1password.com/linux/debian/debsig/1password.pol
+one_password_arch: "{{ {'armv6l': 'armhf', 'armv7l': 'armhf', 'aarch64': 'arm64', 'x86_64': 'amd64', 'i386': 'i386'}[ansible_facts['architecture']] }}"

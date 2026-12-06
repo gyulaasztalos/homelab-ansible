@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Re-activate the NetworkManager profile if the link is up without an address
+Documentation=file:///usr/local/sbin/nm-link-watchdog.sh
+# Deliberately no network-online.target dependency: this unit exists precisely
+# for the case where the network never came online.
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/nm-link-watchdog.sh
+# A failed check must never mark the boot as degraded — the timer retries.
+SuccessExitStatus=0 1

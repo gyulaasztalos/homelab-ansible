@@ -1,0 +1,82 @@
+---
+- name: Ensure UniFi Protect is stopped and disabled
+  ansible.builtin.systemd_service:
+    name: unifi-protect.service
+    state: stopped
+    enabled: false
+  when: unifi_unvr_stop_protect
+  tags: [unifi_unvr, service]
+
+- name: Ensure the share and transmission groups exist with fixed GIDs
+  ansible.builtin.group:
+    name: "{{ item.name }}"
+    gid: "{{ item.gid }}"
+  loop:
+    - { name: "{{ unifi_unvr_share_group }}", gid: "{{ unifi_unvr_share_group_gid }}" }
+    - { name: "{{ unifi_unvr_transmission_user }}", gid: "{{ unifi_unvr_transmission_gid }}" }
+  tags: [unifi_unvr, config]
+
+- name: Ensure the transmission account exists and can write the shares
+  ansible.builtin.user:
+    name: "{{ unifi_unvr_transmission_user }}"
+    uid: "{{ unifi_unvr_transmission_uid }}"
+    group: "{{ unifi_unvr_transmission_gid }}"
+    groups: "{{ unifi_unvr_share_group }}"
+    append: true
+    create_home: false
+  tags: [unifi_unvr, config]
+
+- name: Ensure the members are in the transmission group
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups: "{{ unifi_unvr_transmission_user }}"
+    append: true
+  loop: "{{ unifi_unvr_transmission_members }}"
+  tags: [unifi_unvr, config]
+
+- name: Ensure the basic tools are installed
+  ansible.builtin.apt:
+    name: "{{ unifi_unvr_packages }}"
+    state: present
+  tags: [unifi_unvr, install]
+
+- name: Ensure the monthly RAID scrub is scheduled
+  ansible.builtin.cron:
+    name: cron.d/mdadm -- schedules periodic redundancy checks of MD devices
+    minute: "57"
+    hour: "0"
+    weekday: "0"
+    user: root
+    job: 'if [ -x /usr/share/mdadm/checkarray ] && [ $(date +\%d) -le 7 ]; then /usr/share/mdadm/checkarray --cron --all --idle --quiet; fi'
+    cron_file: mdadm
+  tags: [unifi_unvr, config]
+
+- name: Ensure the static routes are present
+  ansible.builtin.blockinfile:
+    path: "{{ unifi_unvr_network_file }}"
+    block: |
+      {% for ROUTE in unifi_unvr_routes %}
+      [Route]
+      Destination={{ ROUTE.destination }}
+      Gateway={{ ROUTE.gateway }}
+      {% if ROUTE.on_link | default(false) %}
+      GatewayOnLink=yes
+      {% endif %}
+      {% endfor %}
+  when: unifi_unvr_routes | length > 0
+  notify: Restart systemd-networkd
+  tags: [unifi_unvr, config, vip_routes]
+
+- name: Ensure the DNS servers are set
+  community.general.ini_file:
+    path: /etc/systemd/resolved.conf
+    section: Resolve
+    option: "{{ item.option }}"
+    value: "{{ item.value }}"
+    mode: "0644"
+  loop:
+    - { option: DNS, value: "{{ unifi_unvr_dns }}" }
+    - { option: FallbackDNS, value: "{{ unifi_unvr_fallback_dns }}" }
+  when: unifi_unvr_dns | length > 0
+  notify: Restart systemd-resolved
+  tags: [unifi_unvr, config]

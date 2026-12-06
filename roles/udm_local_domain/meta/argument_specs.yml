@@ -1,0 +1,9 @@
+---
+argument_specs:
+  main:
+    short_description: Keeps a local domain in a UniFi gateway's dnsmasq config across firmware regenerations
+    options:
+      udm_local_domain_name:
+        type: str
+        description: Domain dnsmasq on a UniFi gateway answers locally (local=/<domain>/); the firmware regenerates dnsmasq's config,
+          so a path unit puts the line back

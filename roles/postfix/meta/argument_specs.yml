@@ -1,0 +1,42 @@
+---
+argument_specs:
+  main:
+    short_description: Postfix as a send-only relay client, to an authenticated SMTP server or a Mailrise gateway (based on geerlingguy.postfix)
+    options:
+      postfix_use_mailrise:
+        type: bool
+        description: 'Relay: an authenticated SMTP server, or a Mailrise gateway (SMTPS, no auth)'
+      postfix_relayhost:
+        type: str
+        description: Relayhost.
+      postfix_sasl_user:
+        type: str
+        description: Sasl user.
+      postfix_sasl_password:
+        type: str
+        description: Sasl password.
+        no_log: true
+      postfix_mailrise_relayhost:
+        type: str
+        description: Mailrise relayhost.
+      postfix_email:
+        type: str
+        description: Sender address every outgoing mail is rewritten to, and where root's mail goes
+      postfix_config_dir:
+        type: str
+        description: Config dir.
+      postfix_sasl_dir:
+        type: str
+        description: Sasl dir.
+      postfix_inet_interfaces:
+        type: str
+        description: Inet interfaces.
+      postfix_inet_protocols:
+        type: str
+        description: Inet protocols.
+      postfix_myhostname:
+        type: str
+        description: Myhostname.
+      postfix_mydestination:
+        type: str
+        description: Mydestination.

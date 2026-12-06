@@ -1,0 +1,60 @@
+---
+- name: Ensure the SASL directory exists
+  ansible.builtin.file:
+    path: "{{ postfix_sasl_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Ensure the relay credentials are present
+  ansible.builtin.template:
+    src: sasl_passwd.j2
+    dest: "{{ postfix_sasl_dir }}/sasl_passwd"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+  notify: Rebuild sasl_passwd.db
+
+# postmap creates the .db with default permissions
+- name: Rebuild the credentials database before fixing its permissions
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure the credentials database is root-only
+  ansible.builtin.file:
+    path: "{{ postfix_sasl_dir }}/sasl_passwd.db"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Ensure the sender rewrite maps are present
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ postfix_config_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - header_check
+    - sender_canonical_maps
+
+- name: Ensure the relay authentication and rewriting are configured
+  ansible.builtin.blockinfile:
+    path: "{{ postfix_config_dir }}/main.cf"
+    block: |
+      smtp_sasl_auth_enable = yes
+      smtp_sasl_security_options = noanonymous
+      smtp_sasl_password_maps = hash:{{ postfix_sasl_dir }}/sasl_passwd
+      smtp_use_tls = yes
+      smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
+      sender_canonical_classes = envelope_sender, header_sender
+      sender_canonical_maps =  regexp:/etc/postfix/sender_canonical_maps
+      smtp_header_checks = regexp:/etc/postfix/header_check
+  notify: Restart postfix
+
+- name: Ensure root's mail goes to the admin address
+  ansible.builtin.lineinfile:
+    path: /etc/aliases
+    regexp: "^root: "
+    line: "root: {{ postfix_email }}"
+  notify: Rebuild aliases

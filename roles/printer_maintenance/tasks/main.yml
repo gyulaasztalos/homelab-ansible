@@ -1,0 +1,82 @@
+---
+- name: Ensure CUPS and cron are installed
+  ansible.builtin.apt:
+    name:
+      - cups
+      - cron
+    state: present
+  tags: [printer_maintenance, install]
+
+- name: Ensure the test pages are in place
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ printer_maintenance_dir }}/{{ item }}"
+    owner: "{{ printer_maintenance_user }}"
+    group: "{{ printer_maintenance_user }}"
+    mode: "0644"
+  loop:
+    - nozzle_check.pdf
+    - purge_sheet.pdf
+  tags: [printer_maintenance, config]
+
+- name: Read the configured print queues
+  ansible.builtin.command: lpstat -v
+  register: printer_maintenance_queues
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  tags: [printer_maintenance, config]
+
+- name: Ensure the printers are added
+  ansible.builtin.command: "lpadmin -p {{ item.name }} -E -v ipp://{{ item.hostname }}/ipp/print -m everywhere"
+  changed_when: true
+  loop: "{{ printer_maintenance_printers }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: >-
+    ('device for ' ~ item.name ~ ': ipp://' ~ item.hostname ~ '/ipp/print')
+    not in printer_maintenance_queues.stdout_lines
+  # -m everywhere queries the printer itself, which CI doesn't have
+  tags: [printer_maintenance, config, molecule-notest]
+
+- name: Ensure the weekly nozzle check is scheduled
+  ansible.builtin.cron:
+    name: "Print test page every friday at 10am"
+    minute: "0"
+    hour: "10"
+    weekday: "5"
+    job: "/usr/bin/lp -d {{ item.name }} {{ item.options | default('') }} {{ printer_maintenance_dir }}/nozzle_check.pdf"
+    user: "{{ printer_maintenance_user }}"
+    cron_file: print-nozzle-test
+  loop: "{{ printer_maintenance_printers | rejectattr('edible_inks', 'true') }}"
+  loop_control:
+    label: "{{ item.name }}"
+  tags: [printer_maintenance, config]
+
+- name: Ensure the daily nozzle check is scheduled for edible inks
+  ansible.builtin.cron:
+    name: "Print test page every day at 9am"
+    minute: "0"
+    hour: "9"
+    weekday: "0,1,2,3,4,6"
+    job: "/usr/bin/lp -d {{ item.name }} {{ item.options | default('') }} {{ printer_maintenance_dir }}/nozzle_check.pdf"
+    user: "{{ printer_maintenance_user }}"
+    cron_file: print-nozzle-daily-test
+  loop: "{{ printer_maintenance_printers | selectattr('edible_inks', 'true') }}"
+  loop_control:
+    label: "{{ item.name }}"
+  tags: [printer_maintenance, config]
+
+- name: Ensure the weekly purge page is scheduled for edible inks
+  ansible.builtin.cron:
+    name: "Print purge page every friday at 9am"
+    minute: "00"
+    hour: "9"
+    weekday: "5"
+    job: "/usr/bin/lp -d {{ item.name }} {{ item.options | default('') }} {{ printer_maintenance_dir }}/purge_sheet.pdf"
+    user: "{{ printer_maintenance_user }}"
+    cron_file: print-nozzle-weekly-purge
+  loop: "{{ printer_maintenance_printers | selectattr('edible_inks', 'true') }}"
+  loop_control:
+    label: "{{ item.name }}"
+  tags: [printer_maintenance, config]

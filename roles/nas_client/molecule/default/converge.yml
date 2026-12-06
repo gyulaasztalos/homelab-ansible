@@ -1,0 +1,15 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: nas_client
+      vars:
+        # present: written to fstab, not mounted (no NAS in CI)
+        nas_client_mounts:
+          - name: Test share
+            type: nfs
+            server: nas.example.com:/
+            mount_point: /mnt/nas
+            options: soft,timeo=600,retrans=3,nofail,x-systemd.automount
+            state: present

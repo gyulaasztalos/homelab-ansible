@@ -1,0 +1,14 @@
+---
+longhorn_host_packages:
+  - nfs-common
+  - open-iscsi
+  - cryptsetup
+
+# Kernel modules loaded now and on every boot
+longhorn_host_modules:
+  - iscsi_tcp
+  - dm_crypt
+
+longhorn_host_services:
+  - iscsid
+  - open-iscsi

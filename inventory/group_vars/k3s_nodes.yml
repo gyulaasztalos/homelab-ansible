@@ -1,0 +1,10 @@
+---
+# Tagged VLAN 20 on eth0, without addresses
+general_vlans:
+  - { id: 20, device: eth0 }
+
+# Service account token for the 1Password CLI as root; the bashrc template keeps
+# the same export line the one_password role ensures
+one_password_service_account_token: "{{ lookup('ansible.builtin.env', 'HOMELAB_ONEPASSWORD_TOKEN') or undef('HOMELAB_ONEPASSWORD_TOKEN not set, see op.env') }}"
+general_bashrc_root_lines:
+  - "export OP_SERVICE_ACCOUNT_TOKEN='{{ one_password_service_account_token }}'"

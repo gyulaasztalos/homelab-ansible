@@ -1,0 +1,75 @@
+---
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install tools and collections
+        run: |
+          uv sync --locked
+          uv run ansible-galaxy collection install -r requirements.yml
+      - name: yamllint
+        run: uv run yamllint --strict .
+      - name: ansible-lint
+        run: uv run ansible-lint
+      - name: Syntax check
+        run: uv run ansible-playbook --syntax-check site.yml
+
+  # One job per role that has a Molecule scenario
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      roles: ${{ steps.roles.outputs.roles }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: roles
+        run: |
+          ROLES="$(find roles -mindepth 3 -maxdepth 3 -path '*/molecule/default' | cut -d/ -f2 | sort | jq -R . | jq -sc .)"
+          echo "roles=${ROLES}" >> "${GITHUB_OUTPUT}"
+
+  molecule:
+    needs: [lint, discover]
+    if: needs.discover.outputs.roles != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        role: ${{ fromJSON(needs.discover.outputs.roles) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install tools and collections
+        run: |
+          uv sync --locked
+          uv run ansible-galaxy collection install -r requirements.yml
+      - name: molecule test
+        working-directory: roles/${{ matrix.role }}
+        env:
+          ANSIBLE_CONFIG: ${{ github.workspace }}/ansible.cfg
+          ANSIBLE_COLLECTIONS_PATH: ${{ github.workspace }}/.ansible/collections
+          ANSIBLE_ROLES_PATH: ${{ github.workspace }}/roles
+          PY_COLORS: "1"
+          ANSIBLE_FORCE_COLOR: "1"
+        run: uv run molecule test

@@ -1,0 +1,202 @@
+---
+- name: Ensure unwanted packages are absent
+  ansible.builtin.apt:
+    name: "{{ general_packages_absent }}"
+    state: absent
+  tags: [general, install]
+
+- name: Ensure the basic tools are installed
+  ansible.builtin.apt:
+    name: "{{ general_packages }}"
+    state: present
+  tags: [general, install]
+
+- name: Ensure the login user's password is set
+  ansible.builtin.user:
+    name: "{{ general_user }}"
+    password: "{{ general_user_password_hash }}"
+  no_log: true
+  when: general_user_password_hash | length > 0
+  tags: [general, config]
+
+- name: Read the login user's account
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ general_user }}"
+  tags: [general, config]
+
+- name: Ensure .bashrc is set for root and the login user
+  ansible.builtin.template:
+    src: bashrc.j2
+    dest: "{{ bashrc_home }}/.bashrc"
+    owner: "{{ 'root' if bashrc_home == '/root' else general_user }}"
+    mode: "0644"
+  loop:
+    - /root
+    - "{{ general_user_home }}"
+  loop_control:
+    loop_var: bashrc_home
+  no_log: "{{ general_bashrc_root_lines | length > 0 }}"
+  diff: "{{ general_bashrc_root_lines | length == 0 }}"
+  tags: [general, config]
+
+- name: Ensure .screenrc and .gitconfig are set for the login user
+  become: true
+  become_user: "{{ general_user }}"
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ general_user_home }}/.{{ item }}"
+    mode: "0644"
+  loop:
+    - screenrc
+    - gitconfig
+  tags: [general, config]
+
+# The nmcli module resets ipv6.ignore-auto-dns unless it is passed, so every
+# nmcli task below passes dns6_ignore_auto to keep the IPv6 DNS list stable
+- name: Ensure the static IPv4 address is set
+  community.general.nmcli:
+    conn_name: "{{ general_nm_connection }}"
+    ifname: "{{ ansible_facts['default_ipv4']['interface'] | default('eth0') }}"
+    type: ethernet
+    ip4: "{{ general_static_ip }}/{{ general_ipv4_prefix }}"
+    gw4: "{{ general_gateway }}"
+    dns4: "{{ general_dns4 }}"
+    dns6_ignore_auto: "{{ general_ipv6_token | length > 0 }}"
+    state: present
+  when: general_static_ip | length > 0
+  notify: Restart NetworkManager
+  tags: [general, config]
+
+# A static ULA keeps the address stable across reinstalls; SLAAC stays on for
+# the GUA, and EUI-64 with the same token makes SLAAC derive the same ULA
+- name: Ensure the IPv6 addressing and DNS servers are set
+  community.general.nmcli:
+    conn_name: "{{ general_nm_connection }}"
+    type: ethernet
+    method6: auto
+    ip6:
+      - "{{ general_ipv6_ula_prefix }}{{ general_ipv6_token }}/64"
+    addr_gen_mode6: eui64
+    dns6: "{{ general_dns6 }}"
+    # Router-advertised servers would push the list past what glibc reads
+    dns6_ignore_auto: true
+    state: present
+  when: general_ipv6_token | length > 0
+  notify: Reapply the wired connection
+  tags: [general, config, ipv6]
+
+# The nmcli module has no option for ipv6.token or ipv6.dns-priority
+- name: Read the IPv6 token and DNS priority
+  ansible.builtin.command: >-
+    nmcli --escape no --get-values ipv6.token,ipv6.dns-priority
+    connection show "{{ general_nm_connection }}"
+  register: general_ipv6_current
+  changed_when: false
+  check_mode: false
+  when: general_ipv6_token | length > 0
+  tags: [general, config, ipv6]
+
+- name: Ensure the IPv6 token and DNS priority are set
+  ansible.builtin.command: >-
+    nmcli connection modify "{{ general_nm_connection }}"
+    ipv6.token {{ general_ipv6_token }}
+    ipv6.dns-priority {{ general_ipv6_dns_priority }}
+  changed_when: true
+  when:
+    - general_ipv6_token | length > 0
+    - general_ipv6_current.stdout_lines != [general_ipv6_token, general_ipv6_dns_priority | string]
+  notify: Reapply the wired connection
+  tags: [general, config, ipv6]
+
+- name: Ensure the static IPv4 routes are set
+  community.general.nmcli:
+    conn_name: "{{ general_nm_connection }}"
+    type: ethernet
+    routes4: "{{ general_ipv4_routes }}"
+    dns6_ignore_auto: "{{ general_ipv6_token | length > 0 }}"
+    state: present
+  when: general_ipv4_routes | length > 0
+  notify: Reapply the wired connection
+  tags: [general, config, vip_routes]
+
+- name: Ensure the static IPv6 routes are set
+  community.general.nmcli:
+    conn_name: "{{ general_nm_connection }}"
+    type: ethernet
+    routes6_extended: "{{ general_ipv6_routes }}"
+    dns6_ignore_auto: true
+    state: present
+  when:
+    - general_ipv6_token | length > 0
+    - general_ipv6_routes | length > 0
+  notify: Reapply the wired connection
+  tags: [general, config, ipv6, vip_routes]
+
+- name: Ensure the VLAN subinterfaces exist
+  community.general.nmcli:
+    conn_name: "{{ item.device }}.{{ item.id }}"
+    ifname: "{{ item.device }}.{{ item.id }}"
+    type: vlan
+    vlandev: "{{ item.device }}"
+    vlanid: "{{ item.id }}"
+    method4: disabled
+    method6: disabled
+    state: present
+  loop: "{{ general_vlans }}"
+  loop_control:
+    label: "{{ item.device }}.{{ item.id }}"
+  tags: [general, config]
+
+- name: Ensure the NetworkManager link watchdog script is installed
+  ansible.builtin.template:
+    src: nm-link-watchdog.sh.j2
+    dest: /usr/local/sbin/nm-link-watchdog.sh
+    owner: root
+    group: root
+    mode: "0755"
+  when: general_nm_watchdog_enabled
+  tags: [general, config]
+
+- name: Ensure the NetworkManager link watchdog units are present
+  ansible.builtin.template:
+    src: "nm-link-watchdog.{{ item }}.j2"
+    dest: "/etc/systemd/system/nm-link-watchdog.{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - service
+    - timer
+  when: general_nm_watchdog_enabled
+  notify: Restart link watchdog
+  tags: [general, config]
+
+- name: Ensure the NetworkManager link watchdog timer is enabled
+  ansible.builtin.systemd_service:
+    name: nm-link-watchdog.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: general_nm_watchdog_enabled
+  tags: [general, config]
+
+# The file can be a symlink (to /etc/sysctl.conf), so write to its target
+- name: Read the sysctl file
+  ansible.builtin.stat:
+    path: "{{ general_sysctl_file }}"
+  register: general_sysctl_stat
+  tags: [general, config]
+
+- name: Ensure the sysctl parameters are set
+  ansible.builtin.lineinfile:
+    path: "{{ general_sysctl_stat.stat.lnk_source | default(general_sysctl_file) }}"
+    regexp: "^{{ item.key }}"
+    line: "{{ item.key }} = {{ item.value }}"
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ general_sysctl | dict2items }}"
+  notify: Reload sysctl
+  tags: [general, config]

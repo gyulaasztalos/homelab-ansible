@@ -1,0 +1,25 @@
+---
+argument_specs:
+  main:
+    short_description: Installs and configures ufw
+    options:
+      ufw_enabled:
+        type: bool
+        description: Enable the firewall, or disable it when false.
+      ufw_packages:
+        type: list
+        elements: str
+        description: Packages to install.
+      ufw_rules:
+        type: list
+        elements: dict
+        description: Rules, each with the options of community.general.ufw.
+      ufw_manage_config:
+        type: bool
+        description: Template the ufw defaults file.
+      ufw_config_file:
+        type: str
+        description: Path of the ufw defaults file.
+      ufw_config:
+        type: dict
+        description: Key/value settings written to the defaults file.

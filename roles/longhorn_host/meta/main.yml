@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: longhorn_host
+  author: gyulaasztalos
+  description: Prepares a Debian host to run Longhorn (iSCSI, NFS client, dm-crypt)
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

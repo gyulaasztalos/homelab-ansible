@@ -1,0 +1,44 @@
+---
+- name: Ensure postfix and the mail tools are installed
+  ansible.builtin.apt:
+    name:
+      - postfix
+      - mailutils
+      - libsasl2-modules
+    state: present
+  tags: [postfix, install]
+
+- name: Ensure the main settings are set
+  ansible.builtin.lineinfile:
+    path: "{{ postfix_config_dir }}/main.cf"
+    regexp: "^{{ item.name }} ="
+    line: "{{ item.name }} = {{ item.value }}"
+  loop:
+    - { name: inet_interfaces, value: "{{ postfix_inet_interfaces }}" }
+    - { name: inet_protocols, value: "{{ postfix_inet_protocols }}" }
+    - { name: myhostname, value: "{{ postfix_myhostname }}" }
+    - { name: mydestination, value: "{{ postfix_mydestination }}" }
+    - { name: relayhost, value: "{{ postfix_mailrise_relayhost if postfix_use_mailrise else postfix_relayhost }}" }
+  loop_control:
+    label: "{{ item.name }}"
+  notify: Restart postfix
+  tags: [postfix, config]
+
+- name: Ensure TLS is required towards the relay
+  ansible.builtin.lineinfile:
+    path: "{{ postfix_config_dir }}/main.cf"
+    regexp: ^smtp_tls_security_level=
+    line: smtp_tls_security_level=encrypt
+  notify: Restart postfix
+  tags: [postfix, config]
+
+- name: Include the relay specific settings
+  ansible.builtin.include_tasks: "{{ 'mailrise.yml' if postfix_use_mailrise else 'smtp_relay.yml' }}"
+  tags: [postfix, config]
+
+- name: Ensure postfix is enabled and running
+  ansible.builtin.systemd_service:
+    name: postfix
+    state: started
+    enabled: true
+  tags: [postfix, service]

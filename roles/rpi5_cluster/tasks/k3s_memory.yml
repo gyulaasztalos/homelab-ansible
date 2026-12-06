@@ -1,0 +1,38 @@
+---
+# Servers run k3s.service, agents k3s-node.service or k3s-agent.service
+- name: Read the systemd services
+  ansible.builtin.service_facts:
+  when: rpi5_cluster_k3s_memory_protection_enabled
+
+- name: Ensure the k3s unit has a MemoryLow drop-in
+  when:
+    - rpi5_cluster_k3s_memory_protection_enabled
+    - rpi5_cluster_k3s_unit | length > 0
+  vars:
+    rpi5_cluster_k3s_unit: >-
+      {{ ['k3s.service', 'k3s-node.service', 'k3s-agent.service']
+         | select('in', ansible_facts['services'] | default({})) | first | default('') }}
+  block:
+    - name: Ensure the k3s drop-in directory exists
+      ansible.builtin.file:
+        path: "/etc/systemd/system/{{ rpi5_cluster_k3s_unit }}.d"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Ensure the k3s memory protection drop-in is present
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/{{ rpi5_cluster_k3s_unit }}.d/10-memory-protection.conf"
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          # Ansible managed
+          # Best-effort protection of the k3s control plane (etcd, apiserver,
+          # kubelet) from memory reclaim. MemoryLow, not MemoryMin, so pods are
+          # not pushed into the OOM killer.
+          [Service]
+          MemoryLow={{ rpi5_cluster_k3s_memory_low }}
+      # daemon-reload applies it to the running unit; k3s is not restarted
+      notify: Reload systemd

@@ -1,0 +1,44 @@
+---
+argument_specs:
+  main:
+    short_description: Runs a UniFi NVR as a NAS - Protect off, share accounts, RAID scrub, static routes and DNS
+    options:
+      unifi_unvr_stop_protect:
+        type: bool
+        description: 'Turn the UniFi NVR into a plain NAS: stop UniFi Protect'
+      unifi_unvr_share_group:
+        type: str
+        description: Shared groups and the transmission account, with the same IDs as on the clients
+      unifi_unvr_share_group_gid:
+        type: int
+        description: Share group gid.
+      unifi_unvr_transmission_user:
+        type: str
+        description: Transmission user.
+      unifi_unvr_transmission_uid:
+        type: int
+        description: Transmission uid.
+      unifi_unvr_transmission_gid:
+        type: int
+        description: Transmission gid.
+      unifi_unvr_transmission_members:
+        type: list
+        description: Users added to the transmission group (e.g. the Samba users)
+        elements: str
+      unifi_unvr_packages:
+        type: list
+        description: Packages.
+        elements: str
+      unifi_unvr_network_file:
+        type: str
+        description: systemd-networkd file of the LAN interface, and the routes it gets
+      unifi_unvr_routes:
+        type: list
+        description: '[{destination, gateway, on_link (optional)}]'
+        elements: str
+      unifi_unvr_dns:
+        type: str
+        description: systemd-resolved servers
+      unifi_unvr_fallback_dns:
+        type: str
+        description: Fallback dns.

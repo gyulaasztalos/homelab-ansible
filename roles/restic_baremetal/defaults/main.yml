@@ -1,0 +1,45 @@
+---
+# Where the backups go; a local path, typically on an NFS mount
+restic_baremetal_nas_path: /mnt/nas
+restic_baremetal_repository: "{{ restic_baremetal_nas_path }}/backup/restic/{{ ansible_facts['hostname'] }}"
+restic_baremetal_password: ""
+restic_baremetal_sources: "/boot/firmware /"
+restic_baremetal_restore_dir: /volumes/tmp-for-restore
+restic_baremetal_exclude_file: /etc/restic/exclude_list.txt
+restic_baremetal_excludes:
+  - /dev/*
+  - /proc/*
+  - /run/*
+  - /tmp/*
+  - /media/*
+  - /mnt/*
+  - /sys/*
+  - /var/tmp/*
+  - /var/run/*
+  - /var/lock/*
+  - /lib/modules/*/volatile/.mounted
+  - /var/cache/apt/archives/*
+  - /lost+found/*
+  - /var/lib/longhorn/replicas/*
+  - /var/lib/kubelet/pods/*
+  - /var/lib/kubelet/plugins/*
+  - /volumes/docker/*
+  - /var/lib/docker/overlay2/*
+  - /var/lib/containerd/*
+  - /var/lib/rancher/k3s/agent/containerd/io.containerd.*
+  - /var/lib/rancher/k3s/agent/containerd/tmpmounts/*
+
+restic_baremetal_backup_args: "--tag restic-full --one-file-system --exclude-file {{ restic_baremetal_exclude_file }} --verbose"
+restic_baremetal_forget_args: "--keep-last 14 --keep-daily 14 --keep-weekly 8 --keep-monthly 12"
+restic_baremetal_check_args: "--read-data-subset=10%"
+
+# Cron schedules (minute, hour, day, weekday)
+restic_baremetal_backup_schedule: { minute: "11", hour: "0", day: "*", weekday: "*" }
+restic_baremetal_check_schedule: { minute: "15", hour: "5", day: "5", weekday: "*" }
+restic_baremetal_prune_schedule: { minute: "0", hour: "4", day: "*", weekday: "4" }
+
+# Apprise endpoint and tags for the outcome notifications
+restic_baremetal_apprise_url: ""
+restic_baremetal_apprise_tag_success: restic_succ
+restic_baremetal_apprise_tag_failure: restic_fail
+restic_baremetal_apprise_tag_warning: restic_warn

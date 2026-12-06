@@ -1,0 +1,47 @@
+---
+# Users to set up: [{username: ..., oh_my_zsh: {theme, plugins, update_mode, update_frequency, install, write_zshrc}}]
+oh_my_zsh_users: []
+
+oh_my_zsh_install: true
+oh_my_zsh_write_zshrc: true
+oh_my_zsh_zsh_path: /bin/zsh
+oh_my_zsh_fzf_path: /usr/bin/fzf
+oh_my_zsh_zsh_custom: $HOME/.oh-my-zsh/custom
+oh_my_zsh_theme: powerlevel10k/powerlevel10k
+oh_my_zsh_plugins:
+  - git
+  - zsh-syntax-highlighting
+  - zsh-autosuggestions
+  - z
+  - fzf
+  - screen
+  - docker
+  - 1password
+  - kubectl
+
+# Versions are pinned here (Renovate bumps them), so oh-my-zsh's own updater is off
+oh_my_zsh_update_mode: disabled
+oh_my_zsh_update_frequency: 13
+
+oh_my_zsh_dependencies:
+  - git
+  - zsh
+  - fzf
+
+# Git checkouts: oh-my-zsh itself, then the theme and plugins under ZSH_CUSTOM
+oh_my_zsh_repo: https://github.com/ohmyzsh/ohmyzsh.git
+# renovate: datasource=git-refs depName=https://github.com/ohmyzsh/ohmyzsh currentValue=master
+oh_my_zsh_version: 2dee1cb94f5221de0bc13f4f3fa3680d58207f9e
+oh_my_zsh_custom_repos:
+  - repo: https://github.com/romkatv/powerlevel10k.git
+    dest: themes/powerlevel10k
+    # renovate: datasource=git-refs depName=https://github.com/romkatv/powerlevel10k currentValue=master
+    version: 610ca4e33874c424acf85b3a533b0a63ba92dfdb
+  - repo: https://github.com/zsh-users/zsh-syntax-highlighting.git
+    dest: plugins/zsh-syntax-highlighting
+    # renovate: datasource=git-refs depName=https://github.com/zsh-users/zsh-syntax-highlighting currentValue=master
+    version: e6683f20e5c38d3e5447f45845d04ddda75d0f23
+  - repo: https://github.com/zsh-users/zsh-autosuggestions
+    dest: plugins/zsh-autosuggestions
+    # renovate: datasource=git-refs depName=https://github.com/zsh-users/zsh-autosuggestions currentValue=master
+    version: 85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5

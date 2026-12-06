@@ -1,0 +1,9 @@
+---
+- name: Linux hosts
+  ansible.builtin.import_playbook: playbooks/linux.yml
+
+- name: UniFi NVR
+  ansible.builtin.import_playbook: playbooks/unvr.yml
+
+- name: UniFi gateway
+  ansible.builtin.import_playbook: playbooks/udmpro.yml

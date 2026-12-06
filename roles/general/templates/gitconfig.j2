@@ -1,0 +1,20 @@
+[filter "lfs"]
+	required = true
+	clean = git-lfs clean -- %f
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process
+[user]
+	name = {{ general_git_name }}
+	email = {{ general_git_email }}
+[core]
+	autocrlf = input
+	safecrlf = warn
+[alias]
+  co = checkout
+  ci = commit
+  st = status
+  br = branch
+  hist = log --pretty=format:\"%h %ad | %s%d [%an]\" --graph --date=short
+  type = cat-file -t
+  dump = cat-file -p
+  adog = log --all --decorate --oneline --graph

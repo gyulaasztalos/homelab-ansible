@@ -1,0 +1,66 @@
+---
+# Promtail is end-of-life upstream; 2.9.x still runs on armv6 boards
+# renovate: datasource=github-releases depName=grafana/loki extractVersion=^v(?<version>2\..*)$
+promtail_version: 2.9.2
+promtail_dist_url: "https://github.com/grafana/loki/releases/download/v{{ promtail_version }}/promtail-linux-{{ promtail_go_arch }}.zip"
+promtail_checksum_url: "https://github.com/grafana/loki/releases/download/v{{ promtail_version }}/SHA256SUMS"
+
+promtail_install_dir: /opt/promtail
+promtail_config_dir: /etc/promtail
+promtail_config_file_sd_dir: "{{ promtail_config_dir }}/file_sd"
+promtail_config_file: "{{ promtail_config_dir }}/promtail.yml"
+promtail_config_expand_env: false
+promtail_system_user: promtail
+promtail_system_group: "{{ promtail_system_user }}"
+promtail_user_additional_groups: adm
+promtail_systemd_service: promtail
+promtail_extra_args: []
+promtail_log_level: info
+
+promtail_config_server:
+  http_listen_port: 9080
+promtail_loki_server_url: http://127.0.0.1:3100
+promtail_config_clients:
+  - url: "{{ promtail_loki_server_url }}/loki/api/v1/push"
+promtail_positions_directory: /var/lib/promtail
+promtail_config_positions:
+  filename: "{{ promtail_positions_directory }}/positions.yml"
+# Ships /var/log by default, labelled with the host name
+promtail_config_scrape_configs:
+  - job_name: logs
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: node-logs
+          __path__: /var/log/*log
+          nodename: "{{ ansible_facts['hostname'] }}"
+  - job_name: syslog
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: node-logs
+          __path__: /var/log/syslog*
+          nodename: "{{ ansible_facts['hostname'] }}"
+  - job_name: messages
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: node-logs
+          __path__: /var/log/messages*
+          nodename: "{{ ansible_facts['hostname'] }}"
+  - job_name: upgrades
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: node-logs
+          __path__: /var/log/unattended-upgrades/*log
+          nodename: "{{ ansible_facts['hostname'] }}"
+promtail_config_include_default_file_sd_config: true
+promtail_config_default_file_sd_config:
+  - job_name: file_sd
+    file_sd_configs:
+      - files:
+          - "{{ promtail_config_file_sd_dir }}/*.yml"
+          - "{{ promtail_config_file_sd_dir }}/*.yaml"
+          - "{{ promtail_config_file_sd_dir }}/*.json"
+promtail_target_config: {}

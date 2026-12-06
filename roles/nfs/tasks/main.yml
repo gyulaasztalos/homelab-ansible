@@ -1,0 +1,84 @@
+---
+- name: Ensure the NFS server packages are installed
+  ansible.builtin.apt:
+    name: "{{ ['nfs-common', 'smartmontools'] + nfs_server_packages[nfs_server_impl] }}"
+    state: present
+  tags: [nfs, install]
+
+- name: Ensure the other NFS server implementation is removed
+  ansible.builtin.apt:
+    name: "{{ nfs_server_packages[(nfs_server_packages.keys() | difference([nfs_server_impl])) | first] }}"
+    state: absent
+  tags: [nfs, install]
+
+# nfs-common ships this unit; without kernel nfsd it can only fail
+- name: Ensure the nfsd filesystem mount is masked for ganesha
+  ansible.builtin.systemd_service:
+    name: proc-fs-nfsd.mount
+    masked: "{{ nfs_server_impl == 'ganesha' }}"
+  tags: [nfs, install]
+
+- name: Ensure the exported directories exist
+  ansible.builtin.file:
+    path: "{{ item.split()[0] }}"
+    state: directory
+    mode: "0775"
+  loop: "{{ nfs_exports }}"
+  tags: [nfs, config]
+
+- name: Ensure the share is linked under /mnt
+  ansible.builtin.file:
+    src: "{{ nfs_share_path }}"
+    dest: "/mnt/{{ ansible_facts['hostname'] }}"
+    state: link
+  when: nfs_share_link
+  tags: [nfs, config]
+
+- name: Ensure the kernel server exports are present
+  ansible.builtin.template:
+    src: exports.j2
+    dest: /etc/exports
+    owner: root
+    group: root
+    mode: "0644"
+  when: nfs_server_impl == 'kernel'
+  notify: Reload exports
+  tags: [nfs, config]
+
+- name: Ensure the ganesha config is present
+  ansible.builtin.template:
+    src: ganesha.conf.j2
+    dest: /etc/ganesha/ganesha.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: nfs_server_impl == 'ganesha'
+  notify: Restart nfs-ganesha
+  tags: [nfs, config]
+
+# Pinned to the default, so ganesha stops warning about a missing domain
+- name: Ensure the NFSv4 idmap domain is set for ganesha
+  community.general.ini_file:
+    path: /etc/idmapd.conf
+    section: General
+    option: Domain
+    value: localdomain
+    mode: "0644"
+  when: nfs_server_impl == 'ganesha'
+  notify: Restart nfs-ganesha
+  tags: [nfs, config]
+
+- name: Ensure the NFS server is enabled and running
+  ansible.builtin.systemd_service:
+    name: "{{ nfs_server_daemon }}"
+    state: started
+    enabled: true
+  # ganesha does not stay up in a test container
+  tags: [nfs, service, molecule-idempotence-notest]
+
+- name: Ensure NFS is allowed in ufw
+  community.general.ufw:
+    rule: allow
+    to_port: "2049"
+  when: nfs_firewall
+  tags: [nfs, firewall]

@@ -1,0 +1,90 @@
+---
+- name: Ensure ufw accepts ICMPv6 redirects from the local link
+  ansible.builtin.lineinfile:
+    path: /etc/ufw/before6.rules
+    line: "-A ufw6-before-input -p icmpv6 --icmpv6-type redirect -m hl --hl-eq 255 -j ACCEPT"
+    insertbefore: "^-A ufw6-before-input -m conntrack --ctstate INVALID -j ufw6-logging-deny$"
+    firstmatch: true
+  when: pihole_host_accept_icmpv6_redirects
+  notify: Reload ufw
+  tags: [pihole_host, vip_routes]
+
+- name: Ensure the dhcpcd hook adds the Google DNS address
+  ansible.builtin.copy:
+    dest: /etc/dhcpcd.enter-hook
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # File /etc/dhcpcd.enter-hook
+      # Assign an IP alias to the eth0 interface.
+      if [ "$interface" = "eth0" ]; then
+          case $reason in
+              PREINIT)
+                  # Other reasons are: NOCARRIER|CARRIER|BOUND
+                  /usr/sbin/ip addr add 8.8.8.8/24 dev eth0 label eth0:0 || true
+                  ;;
+          esac
+      fi
+  when: pihole_host_google_dns_hook
+  tags: [pihole_host, config]
+
+- name: Ensure the Pi-hole certificate updater is set up
+  when: pihole_host_cert_updater_enabled
+  tags: [pihole_host, cert]
+  block:
+    - name: Ensure kubectl is installed
+      ansible.builtin.apt:
+        name: kubernetes-client
+        state: present
+
+    - name: Ensure root's kube directory exists
+      ansible.builtin.file:
+        path: /root/.kube
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Ensure root's kubeconfig is present
+      ansible.builtin.template:
+        src: kubeconfig.j2
+        dest: /root/.kube/config
+        owner: root
+        group: root
+        mode: "0600"
+      # The kubeconfig holds the token
+      no_log: true
+      diff: false
+
+    - name: Ensure the Pi-hole config directory exists
+      ansible.builtin.file:
+        path: "{{ pihole_host_cert_file | dirname }}"
+        state: directory
+        owner: pihole
+        group: pihole
+        mode: "0755"
+
+    # The file holds the private key, so it is written owner-only
+    - name: Ensure the certificate is refreshed daily
+      ansible.builtin.cron:
+        name: PiHole Certificate Updater
+        user: root
+        hour: "23"
+        minute: "30"
+        job: "/bin/bash -c {{ pihole_host_cert_command | quote }}"
+        cron_file: pihole_cert_updater
+
+    - name: Read the current certificate
+      ansible.builtin.stat:
+        path: "{{ pihole_host_cert_file }}"
+      register: pihole_host_cert
+
+    - name: Ensure the certificate exists and is at most three days old
+      ansible.builtin.command:
+        argv: [/bin/bash, -c, "{{ pihole_host_cert_command }}"]
+      changed_when: true
+      when: >-
+        not pihole_host_cert.stat.exists
+        or (ansible_facts['date_time']['epoch'] | int) - (pihole_host_cert.stat.mtime | int) > 3 * 24 * 3600
+      notify: Restart Pi-hole

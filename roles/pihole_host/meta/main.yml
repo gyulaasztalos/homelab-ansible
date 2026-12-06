@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: pihole_host
+  author: gyulaasztalos
+  description: Host-level extras for a bare-metal Pi-hole - ICMPv6 redirects through ufw, a public DNS alias and a TLS certificate fed from Kubernetes
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+dependencies: []

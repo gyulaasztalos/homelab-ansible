@@ -1,0 +1,56 @@
+---
+# Raspbian and Raspberry Pi OS add the Raspberry Pi origins
+- name: Load the distribution's upgrade origins
+  ansible.builtin.include_vars: "{{ lookup('ansible.builtin.first_found', unattended_upgrades_origin_files) }}"
+  vars:
+    unattended_upgrades_origin_files:
+      files:
+        - "{{ 'Debian-Raspbian.yml' if ansible_facts['lsb']['id'] | default('') == 'Raspbian' else 'none.yml' }}"
+        - "{{ 'Debian-RaspiOS.yml' if ansible_facts['kernel'] is search('rpt-rpi') else 'none.yml' }}"
+        - "{{ ansible_facts['distribution'] }}.yml"
+      paths:
+        - "{{ role_path }}/vars"
+  tags: [unattended_upgrades, config]
+
+- name: Ensure unattended-upgrades is installed
+  ansible.builtin.apt:
+    name: "{{ ['unattended-upgrades'] + (['powermgmt-base'] if unattended_upgrades_only_on_ac_power else []) }}"
+    state: present
+  tags: [unattended_upgrades, install]
+
+- name: Ensure the unattended-upgrades configuration is present
+  ansible.builtin.template:
+    src: unattended-upgrades.j2
+    dest: /etc/apt/apt.conf.d/90-ansible-unattended-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart unattended-upgrades
+  tags: [unattended_upgrades, config]
+
+- name: Ensure the apt-daily timer overrides are in the requested state
+  ansible.builtin.template:
+    src: "{{ item.template }}"
+    dest: "/etc/systemd/system/{{ item.timer }}.d/schedule_override.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { timer: apt-daily.timer, template: apt_daily_override.conf.j2 }
+    - { timer: apt-daily-upgrade.timer, template: apt_daily_upgrade_override.conf.j2 }
+  loop_control:
+    label: "{{ item.timer }}"
+  when: unattended_upgrades_systemd_timer_override
+  notify: Restart apt timers
+  tags: [unattended_upgrades, config]
+
+- name: Ensure no apt-daily timer overrides are left when not wanted
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.d/schedule_override.conf"
+    state: absent
+  loop:
+    - apt-daily.timer
+    - apt-daily-upgrade.timer
+  when: not unattended_upgrades_systemd_timer_override
+  notify: Restart apt timers
+  tags: [unattended_upgrades, config]

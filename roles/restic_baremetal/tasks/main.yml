@@ -1,0 +1,117 @@
+---
+- name: Ensure restic and cron are installed
+  ansible.builtin.apt:
+    name:
+      - restic
+      - cron
+    state: present
+  tags: [restic_baremetal, install]
+
+- name: Ensure the repository and restore directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ restic_baremetal_repository }}"
+    - "{{ restic_baremetal_restore_dir }}"
+  # Only when the NAS is mounted, so nothing gets written under an empty mount point
+  when: ansible_facts['mounts'] | selectattr('mount', 'equalto', restic_baremetal_nas_path) | list | length > 0
+  tags: [restic_baremetal, config]
+
+- name: Ensure the restic config directory exists
+  ansible.builtin.file:
+    path: /etc/restic
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  tags: [restic_baremetal, config]
+
+- name: Ensure the restic scripts are installed
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/usr/local/bin/{{ item }}"
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - restic_backup.sh
+    - restic_check.sh
+    - restic_prune.sh
+    - restic_init.sh
+  tags: [restic_baremetal, install]
+
+- name: Ensure the notification script is installed
+  ansible.builtin.template:
+    src: restic_notification.sh.j2
+    dest: /usr/local/bin/restic_notification.sh
+    owner: root
+    group: root
+    mode: "0700"
+  tags: [restic_baremetal, install]
+
+# env.sh holds the repository password, so it is root-only
+- name: Ensure the restic environment file is present
+  ansible.builtin.template:
+    src: env.sh.j2
+    dest: /etc/restic/env.sh
+    owner: root
+    group: root
+    mode: "0600"
+  diff: false
+  tags: [restic_baremetal, config]
+
+- name: Ensure the exclude list and logrotate config are present
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/restic/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - exclude_list.txt
+    - logrotate
+  tags: [restic_baremetal, config]
+
+- name: Ensure PATH is set in the restic cron file
+  ansible.builtin.cron:
+    name: PATH
+    env: true
+    job: "$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    user: root
+    cron_file: restic
+  tags: [restic_baremetal, config]
+
+- name: Ensure the backup, check and prune jobs are scheduled
+  ansible.builtin.cron:
+    name: "restic {{ item.name }}"
+    minute: "{{ item.schedule.minute }}"
+    hour: "{{ item.schedule.hour }}"
+    day: "{{ item.schedule.day }}"
+    weekday: "{{ item.schedule.weekday }}"
+    user: root
+    job: "restic_{{ item.name }}.sh >> /var/log/restic.log 2>&1"
+    cron_file: restic
+  loop:
+    - { name: backup, schedule: "{{ restic_baremetal_backup_schedule }}" }
+    - { name: check, schedule: "{{ restic_baremetal_check_schedule }}" }
+    - { name: prune, schedule: "{{ restic_baremetal_prune_schedule }}" }
+  loop_control:
+    label: "{{ item.name }}"
+  tags: [restic_baremetal, config]
+
+- name: Ensure the log is rotated at boot
+  ansible.builtin.cron:
+    name: logrotate
+    special_time: reboot
+    user: root
+    job: "/usr/sbin/logrotate --state /var/lib/logrotate/restic /etc/restic/logrotate"
+    cron_file: restic
+  tags: [restic_baremetal, config]
+
+- name: Ensure the restic repository is initialized
+  ansible.builtin.command: /usr/local/bin/restic_init.sh
+  args:
+    creates: "{{ restic_baremetal_repository }}/config"
+  tags: [restic_baremetal, config]

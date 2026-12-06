@@ -1,0 +1,17 @@
+---
+argument_specs:
+  main:
+    short_description: Prepares a Debian host to run Longhorn
+    options:
+      longhorn_host_packages:
+        type: list
+        elements: str
+        description: Packages Longhorn needs on the host.
+      longhorn_host_modules:
+        type: list
+        elements: str
+        description: Kernel modules to load now and at boot.
+      longhorn_host_services:
+        type: list
+        elements: str
+        description: Services to enable and start.

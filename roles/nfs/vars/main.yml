@@ -1,0 +1,8 @@
+---
+nfs_server_packages:
+  kernel:
+    - nfs-kernel-server
+  ganesha:
+    - nfs-ganesha
+    - nfs-ganesha-vfs
+nfs_server_daemon: "{{ 'nfs-ganesha' if nfs_server_impl == 'ganesha' else 'nfs-kernel-server' }}"

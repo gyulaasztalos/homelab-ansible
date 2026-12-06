@@ -1,0 +1,74 @@
+---
+argument_specs:
+  main:
+    short_description: Pinned rclone with its web GUI and a nightly, API-driven sync of a NAS directory to Backblaze B2
+    options:
+      rclone_version:
+        type: str
+        description: 'renovate: datasource=github-releases depName=rclone/rclone extractVersion=^v(?<version>.*)$'
+      rclone_backup_source:
+        type: str
+        description: Nightly sync of a local directory to a Backblaze B2 bucket, submitted to the rclone daemon's remote-control API
+          so it shows up in the web GUI
+      rclone_exclude:
+        type: list
+        description: Exclude.
+        elements: str
+      rclone_b2_bucket:
+        type: str
+        description: B2 bucket.
+      rclone_b2_account_id:
+        type: str
+        description: B2 account id.
+      rclone_b2_account_key:
+        type: str
+        description: B2 account key.
+      rclone_b2_retention_period:
+        type: str
+        description: B2 retention period.
+      rclone_transfers:
+        type: int
+        description: Transfers.
+      rclone_schedule:
+        type: dict
+        description: Schedule.
+      rclone_config_path:
+        type: str
+        description: Config path.
+      rclone_host:
+        type: str
+        description: 'rclone gui: web GUI and remote-control API'
+      rclone_api_port:
+        type: int
+        description: Api port.
+      rclone_gui_port:
+        type: int
+        description: Gui port.
+      rclone_url:
+        type: str
+        description: Url.
+      rclone_gui_origin:
+        type: str
+        description: Gui origin.
+      rclone_rc_user:
+        type: str
+        description: Rc user.
+      rclone_rc_password:
+        type: str
+        description: Rc password.
+        no_log: true
+      rclone_env_file:
+        type: str
+        description: Credentials for the daemon and the sync script, root-only
+      rclone_apprise_url:
+        type: str
+        description: Apprise url.
+      rclone_apprise_tag_success:
+        type: str
+        description: Apprise tag success.
+      rclone_apprise_tag_failure:
+        type: str
+        description: Apprise tag failure.
+      rclone_apprise_tag_warning:
+        type: str
+        description: Apprise tag warning.

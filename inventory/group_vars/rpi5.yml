@@ -1,0 +1,3 @@
+---
+# Mail from these hosts goes through Mailrise
+postfix_use_mailrise: true

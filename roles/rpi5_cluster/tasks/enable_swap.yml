@@ -1,0 +1,12 @@
+---
+- name: Ensure dphys-swapfile is installed
+  ansible.builtin.apt:
+    name: dphys-swapfile
+    state: present
+
+- name: Ensure dphys-swapfile is unmasked, enabled and running
+  ansible.builtin.systemd_service:
+    name: dphys-swapfile.service
+    state: started
+    enabled: true
+    masked: false

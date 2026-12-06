@@ -1,0 +1,35 @@
+# {{ ansible_managed }}
+# See ganesha-config(8) and ganesha-export-config(8).
+
+NFS_CORE_PARAM {
+	Protocols = 3, 4;
+}
+
+NFSV4 {
+	Graceless = false;
+	# Send numeric uid/gid like kernel nfsd, so ownership doesn't depend on
+	# clients sharing an idmapd domain.
+	Only_Numeric_Owners = true;
+}
+
+{% for export in nfs_ganesha_exports %}
+EXPORT {
+	Export_Id = {{ export.export_id }};
+	Path = "{{ export.path }}";
+	Pseudo = "{{ export.pseudo }}";
+	Access_Type = {{ export.access_type | default('RW') }};
+	Squash = {{ export.squash | default('Root_Squash') }};
+	SecType = sys;
+	Protocols = 3, 4;
+	Transports = TCP;
+
+	CLIENT {
+		Clients = {{ export.clients | default('*') }};
+	}
+
+	FSAL {
+		Name = VFS;
+	}
+}
+
+{% endfor %}

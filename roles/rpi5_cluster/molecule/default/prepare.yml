@@ -1,0 +1,25 @@
+---
+- name: Raspberry Pi repository
+  ansible.builtin.import_playbook: ../../../../.config/molecule/prepare_raspberrypi.yml
+
+- name: Prepare a Pi-like filesystem
+  hosts: all
+  tasks:
+    - name: Ensure the firmware directory exists
+      ansible.builtin.file:
+        path: /boot/firmware
+        state: directory
+        mode: "0755"
+
+    - name: Ensure an empty config.txt exists
+      ansible.builtin.copy:
+        content: ""
+        dest: /boot/firmware/config.txt
+        force: false
+        mode: "0755"
+
+    - name: Ensure the journald drop-in directory exists
+      ansible.builtin.file:
+        path: /usr/lib/systemd/journald.conf.d
+        state: directory
+        mode: "0755"

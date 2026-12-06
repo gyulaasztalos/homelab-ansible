@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: ufw
+  author: gyulaasztalos
+  description: Installs and configures ufw (based on weareinteractive.ufw)
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

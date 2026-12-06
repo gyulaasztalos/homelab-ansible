@@ -1,0 +1,13 @@
+---
+galaxy_info:
+  role_name: general
+  author: gyulaasztalos
+  description: Base setup of a Debian host - tools, shell dotfiles, NetworkManager addressing and routes, link watchdog, sysctls
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+dependencies: []

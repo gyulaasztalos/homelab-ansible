@@ -1,0 +1,24 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Load the tester's zsh configuration
+      become: true
+      become_user: tester
+      ansible.builtin.command: zsh -i -c 'echo $ZSH_THEME'
+      register: oh_my_zsh_theme
+      changed_when: false
+
+    - name: Check that the theme is loaded
+      ansible.builtin.assert:
+        that: "'powerlevel10k' in oh_my_zsh_theme.stdout"
+
+    - name: Read the tester's account
+      ansible.builtin.getent:
+        database: passwd
+        key: tester
+
+    - name: Check that zsh is the login shell
+      ansible.builtin.assert:
+        that: ansible_facts['getent_passwd']['tester'][-1] == '/bin/zsh'

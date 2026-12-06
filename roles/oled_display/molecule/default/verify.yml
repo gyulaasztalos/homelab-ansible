@@ -1,0 +1,17 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Compile the status script
+      ansible.builtin.command: python3 -m py_compile /usr/local/bin/sys_info_extended.py
+      changed_when: false
+
+    - name: Read the luma.examples checkout
+      ansible.builtin.stat:
+        path: /root/luma.examples/examples/demo_opts.py
+      register: oled_display_demo_opts
+
+    - name: Check that luma.examples is in place
+      ansible.builtin.assert:
+        that: oled_display_demo_opts.stat.exists

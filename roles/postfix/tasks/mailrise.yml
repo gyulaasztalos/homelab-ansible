@@ -1,0 +1,15 @@
+---
+# Mailrise listens on SMTPS (465)
+- name: Ensure SMTPS wrapper mode is on
+  ansible.builtin.blockinfile:
+    path: "{{ postfix_config_dir }}/main.cf"
+    block: |
+      smtp_tls_wrappermode = yes
+  notify: Restart postfix
+
+- name: Ensure root's mail is not forwarded
+  ansible.builtin.lineinfile:
+    path: /etc/aliases
+    regexp: "^root: "
+    state: absent
+  notify: Rebuild aliases

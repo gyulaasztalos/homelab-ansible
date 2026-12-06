@@ -1,0 +1,9 @@
+---
+argument_specs:
+  main:
+    short_description: 1Password CLI from the official apt repository, with an optional service account token for root
+    options:
+      one_password_service_account_token:
+        type: str
+        description: Service account token exported in root's .bashrc; empty leaves it out
+        no_log: true

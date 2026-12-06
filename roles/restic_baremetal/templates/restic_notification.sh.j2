@@ -1,0 +1,65 @@
+#!/bin/sh
+
+DATE="$(date '+%Y.%m.%d %H:%M')"
+
+STATE="${1}"
+
+case "${STATE}" in
+  success)
+    TYPE="success"
+    BODY="[restic] [✅] Successful backup on {{ ansible_facts['hostname'] }} at ${DATE}"
+    TITLE="[{{ ansible_facts['hostname'] }}] Successful backup"
+    TAG="{{ restic_baremetal_apprise_tag_success }}"
+    ;;
+  failure)
+    TYPE="failure"
+    BODY="[restic] [🔴] Backup failed on {{ ansible_facts['hostname'] }} at ${DATE}"
+    TITLE="[{{ ansible_facts['hostname'] }}] Backup failed"
+    TAG="{{ restic_baremetal_apprise_tag_failure }}"
+    ;;
+  incomplete)
+    TYPE="warning"
+    BODY="[restic] [⚠️] Incomplete backup on {{ ansible_facts['hostname'] }} at ${DATE}"
+    TITLE="[{{ ansible_facts['hostname'] }}] Incomplete backup"
+    TAG="{{ restic_baremetal_apprise_tag_warning }}"
+    ;;
+  prune_success)
+    TYPE="success"
+    BODY="[restic] [✅] Successful prune on {{ ansible_facts['hostname'] }} at ${DATE}"
+    TITLE="[{{ ansible_facts['hostname'] }}] Successful prune"
+    TAG="{{ restic_baremetal_apprise_tag_success }}"
+    ;;
+  prune_failure)
+    TYPE="failure"
+    BODY="[restic] [🔴] Prune failed on {{ ansible_facts['hostname'] }} at ${DATE}"
+    TITLE="[{{ ansible_facts['hostname'] }}] Prune failed"
+    TAG="{{ restic_baremetal_apprise_tag_failure }}"
+    ;;
+  check_success)
+    TYPE="success"
+    BODY="[restic] [✅] Successful check on {{ ansible_facts['hostname'] }} at ${DATE}"
+    TITLE="[{{ ansible_facts['hostname'] }}] Successful check"
+    TAG="{{ restic_baremetal_apprise_tag_success }}"
+    ;;
+  check_failure)
+    TYPE="failure"
+    BODY="[restic] [🔴] Check failed on {{ ansible_facts['hostname'] }} at ${DATE}"
+    TITLE="[{{ ansible_facts['hostname'] }}] Check failed"
+    TAG="{{ restic_baremetal_apprise_tag_failure }}"
+    ;;
+  *)
+    TYPE="warning"
+    BODY="[restic] [⚠️] Unknown state on {{ ansible_facts['hostname'] }} at ${DATE}"
+    TITLE="[{{ ansible_facts['hostname'] }}] Unknown state"
+    TAG="{{ restic_baremetal_apprise_tag_warning }}"
+    ;;
+esac
+
+DATA=$(jq -n --arg tag "$TAG" \
+             --arg type "$TYPE" \
+             --arg body "$BODY" \
+             --arg title "$TITLE" \
+             '{tag: $tag, type: $type, body: $body, title: $title}')
+curl -X POST --data "${DATA}" -H "Content-Type: application/json" "{{ restic_baremetal_apprise_url }}"
+
+exit $?

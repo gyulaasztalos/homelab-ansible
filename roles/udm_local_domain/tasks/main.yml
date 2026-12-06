@@ -1,0 +1,77 @@
+---
+- name: Ensure the local domain reapply script is present
+  ansible.builtin.copy:
+    dest: /usr/local/bin/local-domain-reapply.sh
+    mode: "0755"
+    content: |
+      #!/bin/sh
+      # Idempotent: only writes + restarts dnsmasq if the line is actually missing.
+      set -eu
+
+      CONF_DIR="/run/dnsmasq.dns.conf.d"
+      CONF_FILE="$CONF_DIR/main.conf"
+      LINE="local=/{{ udm_local_domain_name }}/"
+
+      logger -t dnsmasq-local-domain -p daemon.info "triggered: /run/dnsmasq.conf.d changed"
+      mkdir -p "$CONF_DIR"
+      if ! grep -qxF "$LINE" "$CONF_FILE" 2>/dev/null
+      then
+          logger -t dnsmasq-local-domain -p daemon.notice "config missing, restoring and restarting dnsmasq"
+          echo "$LINE" >> "$CONF_FILE"
+          pkill -9 dnsmasq || true
+      fi
+      exit 0
+  tags: [udm_local_domain]
+
+- name: Ensure the path unit watching dnsmasq's config is present
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/dnsmasq-local-domain.path
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Watch for dnsmasq conf.d regeneration
+
+      [Path]
+      PathChanged=/run/dnsmasq.dns.conf.d
+      Unit=dnsmasq-local-domain.service
+
+      [Install]
+      WantedBy=multi-user.target
+  tags: [udm_local_domain]
+
+- name: Ensure the service running the reapply script is present
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/dnsmasq-local-domain.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Reapply local domain to dnsmasq conf.d
+      StartLimitIntervalSec=0
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/bin/local-domain-reapply.sh
+  notify:
+    - Reload systemd
+  tags: [udm_local_domain]
+
+- name: Reload systemd before (re)starting the watcher
+  ansible.builtin.meta: flush_handlers
+
+- name: Clear any failed state on the watcher
+  ansible.builtin.command: systemctl reset-failed dnsmasq-local-domain.path dnsmasq-local-domain.service
+  changed_when: false
+  failed_when: false
+  tags: [udm_local_domain]
+
+- name: Ensure the path unit is enabled and running
+  ansible.builtin.systemd_service:
+    name: dnsmasq-local-domain.path
+    enabled: true
+    state: started
+  tags: [udm_local_domain]
+
+- name: Apply the local domain now
+  ansible.builtin.command: /usr/local/bin/local-domain-reapply.sh
+  changed_when: false
+  tags: [udm_local_domain]

@@ -1,0 +1,79 @@
+---
+general_packages:
+  - htop
+  - nload
+  - iftop
+  - dstat
+  - screen
+  - net-tools
+  - vim
+  - python3-pip
+  - rsync
+  - unzip
+  - curl
+  - sysbench
+  - linux-cpupower
+  - parted
+  - netcat-openbsd
+  - dnsutils
+general_packages_absent:
+  - rygel
+
+# Login user that gets the dotfiles and the password
+general_user: "{{ ansible_user }}"
+
+# Password hash of the login user; empty leaves it alone
+general_user_password_hash: ""
+
+# Shell and tool settings for root and the login user
+general_ps1_color: 1;36m
+general_screen_color_1: C
+general_screen_color_2: c
+general_git_name: User Name
+general_git_email: user@example.com
+# Extra lines at the end of root's .bashrc
+general_bashrc_root_lines: []
+
+# NetworkManager profile of the wired interface
+general_nm_connection: Wired connection 1
+
+# Static IPv4; leave general_static_ip empty to keep DHCP
+general_static_ip: ""
+general_ipv4_prefix: 24
+general_gateway: ""
+general_dns4: []
+general_ipv4_routes: []
+
+# Static IPv6: <ula_prefix><token>/64 next to SLAAC; leave the token empty to skip
+general_ipv6_ula_prefix: ""
+general_ipv6_token: ""
+general_dns6: []
+# IPv6 routes: [{ip, next_hop, mtu (optional)}]
+general_ipv6_routes: []
+# DNS priority of the IPv6 servers; below the IPv4 default (100) lists them first
+general_ipv6_dns_priority: 50
+
+# VLAN subinterfaces without addresses: [{id, device}]
+general_vlans: []
+
+# Re-activates the profile when the link is up but the interface has no address
+general_nm_watchdog_enabled: true
+general_nm_watchdog_interface: eth0
+general_nm_watchdog_connection: "{{ general_nm_connection }}"
+general_nm_watchdog_on_boot_sec: 2min
+general_nm_watchdog_interval: 1min
+
+general_sysctl_file: /etc/sysctl.d/99-sysctl.conf
+general_sysctl:
+  net.ipv4.conf.all.arp_notify: 1
+  net.ipv4.conf.default.arp_notify: 1
+  net.ipv4.conf.all.arp_announce: 2
+  net.ipv4.conf.default.arp_announce: 2
+  net.ipv4.conf.all.arp_ignore: 1
+  net.ipv4.conf.default.arp_ignore: 1
+  net.ipv4.conf.all.rp_filter: 2
+  net.ipv4.conf.default.rp_filter: 2
+  net.ipv4.conf.all.accept_redirects: 1
+  net.ipv4.conf.default.accept_redirects: 1
+  net.ipv4.conf.eth0.accept_redirects: 1
+  net.ipv4.conf.lo.accept_redirects: 1

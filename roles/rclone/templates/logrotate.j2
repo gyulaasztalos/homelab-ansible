@@ -1,0 +1,10 @@
+/var/log/rclone.log {
+        su root root
+        daily
+        copytruncate
+        rotate 5
+        compress
+        delaycompress
+        notifempty
+        nomail
+}

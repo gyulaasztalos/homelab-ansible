@@ -1,0 +1,12 @@
+---
+argument_specs:
+  main:
+    short_description: PWM fan control service for a Raspberry Pi
+    options:
+      pwm_fan_control_packages:
+        type: list
+        elements: str
+        description: GPIO packages the scripts need.
+      pwm_fan_control_manage_service:
+        type: bool
+        description: Start the service and restart it on changes.

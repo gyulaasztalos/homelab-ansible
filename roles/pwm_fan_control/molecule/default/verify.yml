@@ -1,0 +1,20 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Read the installed files
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /usr/local/bin/fan_control.py
+        - /usr/local/bin/read_fan_speed.py
+        - /etc/systemd/system/fan_control.service
+      register: pwm_fan_control_files
+
+    - name: Check that the scripts and the unit are in place
+      ansible.builtin.assert:
+        that: item.stat.exists
+      loop: "{{ pwm_fan_control_files.results }}"
+      loop_control:
+        label: "{{ item.item }}"

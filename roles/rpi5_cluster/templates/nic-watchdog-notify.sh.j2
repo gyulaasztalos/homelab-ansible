@@ -1,0 +1,157 @@
+#!/bin/bash
+# {{ ansible_managed }}
+#
+# Sends an Apprise notification for a NIC watchdog event. Messages go to a
+# spool first and are delivered when the network allows, paced to stay under
+# the notification service's rate limits.
+#
+# Usage: nic-watchdog-notify.sh <state> [detail]
+#        nic-watchdog-notify.sh flush        # deliver anything queued
+
+set -uo pipefail
+
+APPRISE_HOST="{{ rpi5_cluster_nic_watchdog_apprise_host }}"
+TAG_INFO="{{ rpi5_cluster_nic_watchdog_apprise_tag_info }}"
+TAG_CRITICAL="{{ rpi5_cluster_nic_watchdog_apprise_tag_critical }}"
+SPOOL="{{ rpi5_cluster_nic_watchdog_state_dir }}/notify.spool"
+SPOOL_MAX_LINES="{{ rpi5_cluster_nic_watchdog_apprise_spool_max }}"
+PACE="{{ rpi5_cluster_nic_watchdog_apprise_pace }}"
+NODE="{{ ansible_facts['hostname'] }}"
+
+STATE="${1:-flush}"
+DETAIL="${2:-}"
+DATE="$(date '+%Y.%m.%d %H:%M:%S')"
+
+# Deliver queued messages oldest first; stop at the first failure and keep the rest
+function flush_spool
+{
+  local LINE
+  local REMAINING
+  local DELIVERY_FAILED=0
+  local DELIVERED=0
+
+  if [ ! -s "${SPOOL}" ]
+  then
+    return 0
+  fi
+
+  REMAINING="$(mktemp)"
+
+  while IFS= read -r LINE
+  do
+    if [ -z "${LINE}" ]
+    then
+      continue
+    fi
+
+    if [ "${DELIVERY_FAILED}" -eq 0 ]
+    then
+      if [ "${DELIVERED}" -gt 0 ]
+      then
+        sleep "${PACE}"
+      fi
+
+      if curl -sf -X POST --max-time 10 --data "${LINE}" \
+              -H "Content-Type: application/json" "${APPRISE_HOST}" > /dev/null 2>&1
+      then
+        DELIVERED=$((DELIVERED + 1))
+        continue
+      fi
+      DELIVERY_FAILED=1
+    fi
+
+    echo "${LINE}" >> "${REMAINING}"
+  done < "${SPOOL}"
+
+  mv -f "${REMAINING}" "${SPOOL}"
+  chmod 0600 "${SPOOL}"
+}
+
+# Keep only the newest messages so the spool cannot fill the disk
+function trim_spool
+{
+  local TRIMMED
+
+  if [ ! -s "${SPOOL}" ]
+  then
+    return 0
+  fi
+
+  if [ "$(wc -l < "${SPOOL}")" -le "${SPOOL_MAX_LINES}" ]
+  then
+    return 0
+  fi
+
+  TRIMMED="$(mktemp)"
+  tail -n "${SPOOL_MAX_LINES}" "${SPOOL}" > "${TRIMMED}"
+  mv -f "${TRIMMED}" "${SPOOL}"
+  chmod 0600 "${SPOOL}"
+}
+
+function enqueue
+{
+  local TYPE="${1}"
+  local TITLE="${2}"
+  local BODY="${3}"
+  local TAG="${4}"
+
+  jq -nc --arg tag "${TAG}" \
+         --arg type "${TYPE}" \
+         --arg body "${BODY}" \
+         --arg title "${TITLE}" \
+         '{tag: $tag, type: $type, body: $body, title: $title}' >> "${SPOOL}"
+
+  chmod 0600 "${SPOOL}"
+  trim_spool
+}
+
+case "${STATE}" in
+  degraded)
+    enqueue "warning" \
+            "[${NODE}] Network lost" \
+            "[nic-watchdog] [⚠️] ${NODE} lost connectivity on eth0 at ${DATE}. Starting recovery. ${DETAIL}" \
+            "${TAG_CRITICAL}"
+    ;;
+  step1)
+    enqueue "warning" \
+            "[${NODE}] Recovery step 1/3" \
+            "[nic-watchdog] [⚠️] ${NODE} reconfiguring eth0 (deconfigure/reconfigure) at ${DATE}. ${DETAIL}" \
+            "${TAG_INFO}"
+    ;;
+  step2)
+    enqueue "warning" \
+            "[${NODE}] Recovery step 2/3" \
+            "[nic-watchdog] [⚠️] ${NODE} rebinding the macb driver at ${DATE}. Step 1 did not restore the link. ${DETAIL}" \
+            "${TAG_INFO}"
+    ;;
+  reboot)
+    enqueue "failure" \
+            "[${NODE}] Recovery step 3/3 - rebooting" \
+            "[nic-watchdog] [🔴] ${NODE} could not recover eth0 in software and is rebooting at ${DATE}. ${DETAIL}" \
+            "${TAG_CRITICAL}"
+    ;;
+  recovered)
+    enqueue "success" \
+            "[${NODE}] Network recovered" \
+            "[nic-watchdog] [✅] ${NODE} restored connectivity on eth0 at ${DATE}. ${DETAIL}" \
+            "${TAG_INFO}"
+    ;;
+  failed)
+    enqueue "failure" \
+            "[${NODE}] Recovery exhausted" \
+            "[nic-watchdog] [🔴] ${NODE} could not recover eth0 and is not permitted to reboot at ${DATE}. Manual intervention needed. ${DETAIL}" \
+            "${TAG_CRITICAL}"
+    ;;
+  flush)
+    ;;
+  *)
+    enqueue "warning" \
+            "[${NODE}] Unknown watchdog state" \
+            "[nic-watchdog] [⚠️] ${NODE} reported unknown state '${STATE}' at ${DATE}. ${DETAIL}" \
+            "${TAG_INFO}"
+    ;;
+esac
+
+flush_spool
+
+exit 0

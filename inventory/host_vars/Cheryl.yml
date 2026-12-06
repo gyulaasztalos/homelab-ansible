@@ -1,0 +1,6 @@
+---
+general_static_ip: 10.10.50.24
+general_ipv6_token: "::24"
+general_ps1_color: 1;36m
+general_screen_color_1: C
+general_screen_color_2: c

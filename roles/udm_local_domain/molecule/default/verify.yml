@@ -1,0 +1,13 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Read the dnsmasq drop-in
+      ansible.builtin.slurp:
+        src: /run/dnsmasq.dns.conf.d/main.conf
+      register: udm_local_domain_conf
+
+    - name: Check that the local domain line is there once
+      ansible.builtin.assert:
+        that: (udm_local_domain_conf.content | b64decode).splitlines() | select('equalto', 'local=/lan.example.com/') | length == 1

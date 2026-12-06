@@ -1,0 +1,8 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Run the 1Password CLI
+      ansible.builtin.command: op --version
+      changed_when: false

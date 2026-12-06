@@ -1,0 +1,26 @@
+# {{ ansible_managed }}
+
+[Unit]
+Description=Recover {{ rpi5_cluster_nic_watchdog_interface }} from macb transmit-queue hangs
+Documentation=file:///usr/local/bin/nic-watchdog.sh
+
+# Not ordered after network-online.target: it must run when the network is down
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=simple
+
+# Let NetworkManager bring the interface up after boot first
+ExecStartPre=/bin/sleep 30
+ExecStart=/usr/local/bin/nic-watchdog.sh
+
+Restart=always
+RestartSec=10
+
+# Keep the watchdog alive under memory pressure
+OOMScoreAdjust=-900
+MemoryLow=16M
+
+[Install]
+WantedBy=multi-user.target

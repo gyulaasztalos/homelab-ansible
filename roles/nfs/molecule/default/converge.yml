@@ -1,0 +1,9 @@
+---
+# Containers have no kernel nfsd, so this exercises the ganesha server
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: nfs
+      vars:
+        nfs_server_impl: ganesha

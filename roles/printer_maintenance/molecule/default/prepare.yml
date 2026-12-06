@@ -1,0 +1,11 @@
+---
+- name: Prepare
+  hosts: all
+  tasks:
+    - name: Refresh the apt cache
+      ansible.builtin.apt:
+        update_cache: true
+
+    - name: Ensure the test user exists
+      ansible.builtin.user:
+        name: tester

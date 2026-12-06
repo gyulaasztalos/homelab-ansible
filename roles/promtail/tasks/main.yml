@@ -1,0 +1,108 @@
+---
+- name: Ensure unzip is installed
+  ansible.builtin.apt:
+    name: unzip
+    state: present
+  tags: [promtail, install]
+
+- name: Ensure the promtail group exists
+  ansible.builtin.group:
+    name: "{{ promtail_system_group }}"
+    system: true
+  tags: [promtail, install]
+
+- name: Ensure the promtail user exists
+  ansible.builtin.user:
+    name: "{{ promtail_system_user }}"
+    group: "{{ promtail_system_group }}"
+    groups: "{{ promtail_user_additional_groups }}"
+    append: true
+    shell: /usr/sbin/nologin
+    system: true
+    create_home: false
+  tags: [promtail, install]
+
+- name: Ensure the config and positions directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: "{{ promtail_system_group }}"
+    mode: "0770"
+  loop:
+    - "{{ promtail_config_dir }}"
+    - "{{ promtail_config_file_sd_dir }}"
+    - "{{ promtail_positions_directory }}"
+  tags: [promtail, install]
+
+- name: Ensure the install directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ promtail_system_user }}"
+    group: "{{ promtail_system_group }}"
+    mode: "0755"
+  loop:
+    - "{{ promtail_install_dir }}"
+    - "{{ promtail_install_dir }}/{{ promtail_version }}"
+  tags: [promtail, install]
+
+- name: Read whether the pinned binary is installed
+  ansible.builtin.stat:
+    path: "{{ promtail_binary }}"
+  register: promtail_installed
+  tags: [promtail, install]
+
+- name: Ensure the pinned release is installed
+  when: not promtail_installed.stat.exists
+  tags: [promtail, install]
+  block:
+    - name: Download the release archive
+      ansible.builtin.get_url:
+        url: "{{ promtail_dist_url }}"
+        dest: "/tmp/{{ promtail_version }}_promtail-linux-{{ promtail_go_arch }}.zip"
+        checksum: "sha256:{{ promtail_checksum_url }}"
+        mode: "0644"
+
+    - name: Unpack the release archive
+      ansible.builtin.unarchive:
+        src: "/tmp/{{ promtail_version }}_promtail-linux-{{ promtail_go_arch }}.zip"
+        dest: "{{ promtail_install_dir }}/{{ promtail_version }}"
+        creates: "{{ promtail_binary }}"
+        mode: "0755"
+        remote_src: true
+
+- name: Ensure promtail points at the pinned release
+  ansible.builtin.file:
+    src: "{{ promtail_binary }}"
+    dest: /usr/local/bin/promtail
+    state: link
+    force: true
+  notify: Restart promtail
+  tags: [promtail, install]
+
+- name: Ensure the promtail config is present
+  ansible.builtin.template:
+    src: config.j2
+    dest: "{{ promtail_config_file }}"
+    owner: root
+    group: "{{ promtail_system_group }}"
+    mode: "0644"
+  notify: Restart promtail
+  tags: [promtail, config]
+
+- name: Ensure the promtail unit is present
+  ansible.builtin.template:
+    src: service.j2
+    dest: "/etc/systemd/system/{{ promtail_systemd_service }}.service"
+    mode: "0644"
+  notify: Restart promtail
+  tags: [promtail, service]
+
+- name: Ensure promtail is enabled and running
+  ansible.builtin.systemd_service:
+    name: "{{ promtail_systemd_service }}"
+    state: started
+    enabled: true
+    daemon_reload: true
+  tags: [promtail, service]

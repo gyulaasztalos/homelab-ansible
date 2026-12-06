@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+
+{% for ups in nut_client_ups %}
+MONITOR {{ ups.name }}@{{ nut_client_server }} {{ ups.nut_powervalue }} {{ nut_client_user }} {{ nut_client_password }} {{ nut_client_role }}
+{% endfor %}
+
+{% if nut_client_notifycmd | length > 0 %}
+NOTIFYCMD {{ nut_client_notifycmd }}
+{% endif %}
+
+{{ nut_client_upsmon_extra }}

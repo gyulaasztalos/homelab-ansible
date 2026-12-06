@@ -1,0 +1,88 @@
+---
+argument_specs:
+  main:
+    short_description: Raspberry Pi 5 k3s node tuning - boot config, sysctls, journald, k3s memory protection, swap off and a NIC watchdog
+    options:
+      rpi5_cluster_packages:
+        type: list
+        description: Packages.
+        elements: str
+      rpi5_cluster_boot_config:
+        type: list
+        description: Lines kept in /boot/firmware/config.txt (a reboot applies them)
+        elements: str
+      rpi5_cluster_sysctl_file:
+        type: str
+        description: Sysctl file.
+      rpi5_cluster_sysctl:
+        type: dict
+        description: Sysctl.
+      rpi5_cluster_image_prune_schedule:
+        type: dict
+        description: Weekly prune of unused container images
+      rpi5_cluster_journal_max_use:
+        type: str
+        description: Persistent journal and its size cap
+      rpi5_cluster_k3s_memory_protection_enabled:
+        type: bool
+        description: 'MemoryLow for the k3s unit: reclaim takes from pods before the control plane. Best-effort, unlike MemoryMin, so
+          pods are not pushed into the OOM killer.'
+      rpi5_cluster_k3s_memory_low:
+        type: str
+        description: K3s memory low.
+      rpi5_cluster_swap_enabled:
+        type: bool
+        description: 'Swap: false turns it off and removes dphys-swapfile, true reinstalls it'
+      rpi5_cluster_swapoff_min_headroom_mib:
+        type: int
+        description: RAM that must stay available after swapoff pages everything back in
+      rpi5_cluster_nic_watchdog_enabled:
+        type: bool
+        description: 'Watchdog that recovers the on-board NIC from a stuck macb transmit queue. Acts only after a kernel TX queue timeout
+          and lost probes to every target: reconfigure, then rebind the driver, then (last resort) reboot.'
+      rpi5_cluster_nic_watchdog_interface:
+        type: str
+        description: Nic watchdog interface.
+      rpi5_cluster_nic_watchdog_state_dir:
+        type: str
+        description: Nic watchdog state dir.
+      rpi5_cluster_nic_watchdog_probe_targets:
+        type: list
+        description: Nic watchdog probe targets.
+        elements: str
+      rpi5_cluster_nic_watchdog_probe_interval:
+        type: int
+        description: Nic watchdog probe interval.
+      rpi5_cluster_nic_watchdog_failure_threshold:
+        type: int
+        description: Nic watchdog failure threshold.
+      rpi5_cluster_nic_watchdog_reboot_enabled:
+        type: bool
+        description: Nic watchdog reboot enabled.
+      rpi5_cluster_nic_watchdog_reboot_cooldown:
+        type: int
+        description: Nic watchdog reboot cooldown.
+      rpi5_cluster_nic_watchdog_apprise_enabled:
+        type: bool
+        description: Apprise notifications; spooled while the node is offline
+      rpi5_cluster_nic_watchdog_apprise_host:
+        type: str
+        description: Nic watchdog apprise host.
+      rpi5_cluster_nic_watchdog_apprise_tag_critical:
+        type: str
+        description: Nic watchdog apprise tag critical.
+      rpi5_cluster_nic_watchdog_apprise_tag_info:
+        type: str
+        description: Nic watchdog apprise tag info.
+      rpi5_cluster_nic_watchdog_apprise_spool_max:
+        type: int
+        description: Nic watchdog apprise spool max.
+      rpi5_cluster_nic_watchdog_apprise_pace:
+        type: int
+        description: Seconds between deliveries, start-up jitter and retry interval (notification service rate limits)
+      rpi5_cluster_nic_watchdog_apprise_startup_jitter:
+        type: int
+        description: Nic watchdog apprise startup jitter.
+      rpi5_cluster_nic_watchdog_apprise_retry_interval:
+        type: int
+        description: Nic watchdog apprise retry interval.

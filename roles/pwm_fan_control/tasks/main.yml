@@ -1,0 +1,45 @@
+---
+- name: Ensure the GPIO packages are installed
+  ansible.builtin.apt:
+    name: "{{ pwm_fan_control_packages }}"
+    state: present
+  tags: [pwm_fan_control, install]
+
+- name: Ensure the fan control script is installed
+  ansible.builtin.copy:
+    src: fan_control.py
+    dest: /usr/local/bin/fan_control.py
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart fan_control
+  tags: [pwm_fan_control, install]
+
+# Manual helper to read the fan's tachometer
+- name: Ensure the fan speed reader is installed
+  ansible.builtin.copy:
+    src: read_fan_speed.py
+    dest: /usr/local/bin/read_fan_speed.py
+    owner: root
+    group: root
+    mode: "0755"
+  tags: [pwm_fan_control, install]
+
+- name: Ensure the fan control unit is present
+  ansible.builtin.template:
+    src: fan_control.service.j2
+    dest: /etc/systemd/system/fan_control.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart fan_control
+  tags: [pwm_fan_control, service]
+
+- name: Ensure the fan control service is enabled and running
+  ansible.builtin.systemd_service:
+    name: fan_control
+    state: started
+    enabled: true
+    daemon_reload: true
+  when: pwm_fan_control_manage_service
+  tags: [pwm_fan_control, service]

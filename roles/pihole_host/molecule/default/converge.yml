@@ -1,0 +1,9 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: pihole_host
+      vars:
+        # Needs a cluster and Pi-hole
+        pihole_host_cert_updater_enabled: false

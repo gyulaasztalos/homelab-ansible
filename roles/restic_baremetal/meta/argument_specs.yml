@@ -1,0 +1,59 @@
+---
+argument_specs:
+  main:
+    short_description: Scheduled restic backups of the host
+    options:
+      restic_baremetal_nas_path:
+        type: str
+        description: Mount point of the NAS; directories are only created while it is mounted.
+      restic_baremetal_repository:
+        type: str
+        description: restic repository path.
+      restic_baremetal_password:
+        type: str
+        required: true
+        no_log: true
+        description: restic repository password.
+      restic_baremetal_sources:
+        type: str
+        description: Space-separated paths to back up.
+      restic_baremetal_restore_dir:
+        type: str
+        description: Scratch directory for restores.
+      restic_baremetal_exclude_file:
+        type: str
+        description: Path of the exclude list on the host.
+      restic_baremetal_excludes:
+        type: list
+        elements: str
+        description: Exclude patterns.
+      restic_baremetal_backup_args:
+        type: str
+        description: Extra arguments for restic backup.
+      restic_baremetal_forget_args:
+        type: str
+        description: Retention policy passed to restic forget.
+      restic_baremetal_check_args:
+        type: str
+        description: Extra arguments for restic check.
+      restic_baremetal_backup_schedule:
+        type: dict
+        description: Cron fields (minute, hour, day, weekday) of the backup.
+      restic_baremetal_check_schedule:
+        type: dict
+        description: Cron fields of the repository check.
+      restic_baremetal_prune_schedule:
+        type: dict
+        description: Cron fields of the prune.
+      restic_baremetal_apprise_url:
+        type: str
+        description: Apprise notify URL for the outcome notifications.
+      restic_baremetal_apprise_tag_success:
+        type: str
+        description: Apprise tag for successful runs.
+      restic_baremetal_apprise_tag_failure:
+        type: str
+        description: Apprise tag for failed runs.
+      restic_baremetal_apprise_tag_warning:
+        type: str
+        description: Apprise tag for incomplete runs.

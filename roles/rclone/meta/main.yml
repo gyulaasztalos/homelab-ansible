@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: rclone
+  author: gyulaasztalos
+  description: Pinned rclone with its web GUI and a nightly, API-driven sync of a NAS directory to Backblaze B2
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

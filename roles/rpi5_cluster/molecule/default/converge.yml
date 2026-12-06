@@ -1,0 +1,10 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: rpi5_cluster
+      vars:
+        # Kernel parameters are not writable in a container
+        rpi5_cluster_sysctl: {}
+        rpi5_cluster_nic_watchdog_apprise_host: http://localhost/notify

@@ -1,0 +1,13 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Wait for promtail's HTTP port
+      ansible.builtin.wait_for:
+        port: 9080
+        timeout: 30
+
+    - name: Read promtail's readiness endpoint
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9080/metrics

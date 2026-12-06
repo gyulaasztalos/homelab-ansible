@@ -1,0 +1,57 @@
+---
+ansible_user: pi
+general_static_ip: 10.10.50.5
+general_ipv6_token: "::5"
+general_ps1_color: 1;32m
+general_screen_color_1: G
+general_screen_color_2: g
+ufw_enabled: true
+ufw_rules:
+  - rule: allow
+    name: OpenSSH
+    from_ip: "{{ ipv4_range }}"
+  - rule: allow
+    to_port: 22
+    proto: tcp
+    delete: true
+  - rule: allow
+    name: DNS
+  - rule: allow
+    to_port: "853"
+  - rule: allow
+    name: WWW Secure
+  # node_exporter and promtail metrics, from the LAN and the cluster
+  - { rule: allow, to_port: "9100", from_ip: "{{ ipv4_range }}" }
+  - { rule: allow, to_port: "9100", from_ip: 172.16.0.0/12 }
+  - { rule: allow, to_port: "9080", from_ip: "{{ ipv4_range }}" }
+  - { rule: allow, to_port: "9080", from_ip: 172.16.0.0/12 }
+  # NUT web UI (nut-cgi on apache)
+  - { rule: allow, to_port: "8085" }
+  # Rules left over from earlier setups
+  - { rule: allow, name: OpenSSH, from_ip: 192.168.0.0/16, delete: true }
+  - { rule: allow, to_port: "9100", from_ip: 192.168.0.0/16, delete: true }
+  - { rule: allow, to_port: "9080", from_ip: 192.168.0.0/16, delete: true }
+  - { rule: allow, to_port: "443", delete: true }
+  - { rule: allow, to_port: "3493", delete: true }
+  - { rule: allow, to_port: "8080", delete: true }
+nut_client_ups:
+  - name: keor
+    nut_powervalue: 1
+pihole_host_cert_secret: local-asztalos-net-tls
+# k3s API (KubeVIP) and its public CA; the token can only read the certificate
+pihole_host_kube_server: "https://[{{ ipv6_ula_prefix }}::20]:6443"
+pihole_host_kube_ca: |
+  -----BEGIN CERTIFICATE-----
+  MIIBdjCCAR2gAwIBAgIBADAKBggqhkjOPQQDAjAjMSEwHwYDVQQDDBhrM3Mtc2Vy
+  dmVyLWNhQDE3NzE1OTAyOTMwHhcNMjYwMjIwMTIyNDUzWhcNMzYwMjE4MTIyNDUz
+  WjAjMSEwHwYDVQQDDBhrM3Mtc2VydmVyLWNhQDE3NzE1OTAyOTMwWTATBgcqhkjO
+  PQIBBggqhkjOPQMBBwNCAAQoMcaaFbPH9foRKYiDgGe6TKdSIgwl5EJIH/JNaCoD
+  Z3kPnR/O/s/63BqY7pdLdLnIcdI1cA/iQS8DhZWTmLo6o0IwQDAOBgNVHQ8BAf8E
+  BAMCAqQwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQU7YSmMtY2Ib5LYwCnPeFx
+  j8u501kwCgYIKoZIzj0EAwIDRwAwRAIgXaMB7LrZ+BlbUVSgntxN/4bXzrljCwb9
+  e7UvKjGzPisCICVoSjyRIh/q+OPsi4SjvrMZu9RlaImmLkzfeMr+D0+b
+  -----END CERTIFICATE-----
+pihole_host_kube_token: "{{ lookup('ansible.builtin.env', 'HOMELAB_PIHOLE_KUBE_TOKEN') or undef('HOMELAB_PIHOLE_KUBE_TOKEN not set, see op.env') }}"
+# renovate: datasource=github-releases depName=prometheus/node_exporter extractVersion=^v(?<version>.*)$
+node_exporter_version: 1.7.0
+promtail_loki_server_url: "https://loki.{{ internal_domain }}"

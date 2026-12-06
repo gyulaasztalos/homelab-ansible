@@ -1,0 +1,31 @@
+---
+ansible_user: root
+# The data volume's mount point changes between UniFi OS installs
+share_path: "{{ ansible_facts['mounts'] | selectattr('device', 'equalto', '/dev/md3') | map(attribute='mount') | first }}/share"
+
+unifi_unvr_transmission_members: "{{ samba_users | map(attribute='username') | list }}"
+# Same VIP routes as the Linux hosts; IPv6 without an MTU, so the gateway's redirects still apply
+unifi_unvr_routes: >-
+  {{ metallb_vip_suffixes | map('regex_replace', '^(.*)$', '10.10.50.\1/32') | map('community.general.dict_kv', 'destination')
+     | map('combine', {'gateway': gateway_ip}) | list
+   + metallb_vip_suffixes | map('regex_replace', '^(.*)$', ipv6_ula_prefix ~ '::\1/128') | map('community.general.dict_kv', 'destination')
+     | map('combine', {'gateway': ipv6_ula_prefix ~ '::1', 'on_link': true}) | list }}
+unifi_unvr_dns: "{{ (dns6 + dns4) | join(' ') }}"
+
+# nfs: UniFi OS 6 has no kernel nfsd
+nfs_server_impl: ganesha
+nfs_share_path: "{{ share_path }}"
+
+samba_users:
+  - username: red
+    password: "{{ lookup('ansible.builtin.env', 'HOMELAB_SAMBA_PASSWORD') or undef('HOMELAB_SAMBA_PASSWORD not set, see op.env') }}"
+samba_path: "{{ share_path }}"
+samba_timemachine_enabled: true
+
+rclone_host: "unvr-pro.{{ internal_domain }}"
+rclone_backup_source: "{{ share_path }}/backup"
+rclone_b2_bucket: homelab-nas-backup-production
+rclone_b2_account_id: "{{ lookup('ansible.builtin.env', 'HOMELAB_B2_KEY_ID') or undef('HOMELAB_B2_KEY_ID not set, see op.env') }}"
+rclone_b2_account_key: "{{ lookup('ansible.builtin.env', 'HOMELAB_B2_KEY') or undef('HOMELAB_B2_KEY not set, see op.env') }}"
+rclone_rc_password: "{{ lookup('ansible.builtin.env', 'HOMELAB_RCLONE_RC_PASSWORD') or undef('HOMELAB_RCLONE_RC_PASSWORD not set, see op.env') }}"
+rclone_apprise_url: "{{ apprise_url }}"

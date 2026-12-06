@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: restic_baremetal
+  author: gyulaasztalos
+  description: Scheduled restic backups of a host's root and boot filesystems to a local or NFS repository, with Apprise notifications
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

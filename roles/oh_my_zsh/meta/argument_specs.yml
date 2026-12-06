@@ -1,0 +1,53 @@
+---
+argument_specs:
+  main:
+    short_description: Oh My Zsh for a list of users
+    options:
+      oh_my_zsh_users:
+        type: list
+        elements: dict
+        required: true
+        description: Users to set up; each may override settings under an oh_my_zsh key.
+      oh_my_zsh_install:
+        type: bool
+        description: Install for users that don't say otherwise.
+      oh_my_zsh_write_zshrc:
+        type: bool
+        description: Template ~/.zshrc.
+      oh_my_zsh_zsh_path:
+        type: str
+        description: Login shell to set.
+      oh_my_zsh_fzf_path:
+        type: str
+        description: fzf binary, for the fzf plugin.
+      oh_my_zsh_zsh_custom:
+        type: str
+        description: ZSH_CUSTOM directory.
+      oh_my_zsh_theme:
+        type: str
+        description: ZSH_THEME.
+      oh_my_zsh_plugins:
+        type: list
+        elements: str
+        description: Plugins to enable.
+      oh_my_zsh_update_mode:
+        type: str
+        choices: [auto, reminder, disabled]
+        description: oh-my-zsh's own updater.
+      oh_my_zsh_update_frequency:
+        type: int
+        description: Days between update checks.
+      oh_my_zsh_dependencies:
+        type: list
+        elements: str
+        description: Packages oh-my-zsh needs.
+      oh_my_zsh_repo:
+        type: str
+        description: oh-my-zsh git repository.
+      oh_my_zsh_version:
+        type: str
+        description: oh-my-zsh commit or tag to check out.
+      oh_my_zsh_custom_repos:
+        type: list
+        elements: dict
+        description: Themes and plugins to check out under ZSH_CUSTOM (repo, dest, version).

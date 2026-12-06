@@ -1,0 +1,28 @@
+---
+oled_display_packages:
+  - python3-dev
+  - python3-smbus
+  - i2c-tools
+  - python3-pil
+  - python3-pip
+  - python3-setuptools
+  - python3-venv
+  - libjpeg-dev
+  - zlib1g-dev
+  - python3-av
+  - libfreetype6-dev
+  - liblcms2-dev
+  - libopenjp2-7
+  - libtiff6
+  - python3-luma.oled
+  - python3-psutil
+  - git
+
+# The status script imports helpers from luma.examples
+oled_display_examples_repo: https://github.com/rm-hull/luma.examples.git
+oled_display_examples_dir: /root/luma.examples
+# renovate: datasource=git-refs depName=https://github.com/rm-hull/luma.examples currentValue=main
+oled_display_examples_version: a0cdc2c9046a28edae6cf3ca73fb41b4a4af747a
+
+# Enable I2C and start/restart the service (off where there is no Pi hardware, e.g. in CI)
+oled_display_manage_hardware: true

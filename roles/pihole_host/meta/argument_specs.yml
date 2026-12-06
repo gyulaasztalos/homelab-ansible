@@ -1,0 +1,38 @@
+---
+argument_specs:
+  main:
+    short_description: Host-level extras for a bare-metal Pi-hole - ICMPv6 redirects through ufw, a public DNS alias and a TLS certificate
+      fed from Kubernetes
+    options:
+      pihole_host_accept_icmpv6_redirects:
+        type: bool
+        description: Accept ICMPv6 redirects from the local link; ufw's conntrack would drop them as INVALID before any user rule. Needed
+          when the gateway redirects this host to the node that answers for a BGP-announced VIP.
+      pihole_host_google_dns_hook:
+        type: bool
+        description: Answer for a public DNS address (clients with hard-coded DNS); the gateway routes that address to this host
+      pihole_host_cert_updater_enabled:
+        type: bool
+        description: Copy Pi-hole's web certificate daily from a Kubernetes TLS secret
+      pihole_host_cert_secret:
+        type: str
+        description: Cert secret.
+        no_log: true
+      pihole_host_cert_namespace:
+        type: str
+        description: Cert namespace.
+      pihole_host_cert_file:
+        type: str
+        description: Cert file.
+      pihole_host_kube_server:
+        type: str
+        description: Kubernetes API server URL.
+      pihole_host_kube_ca:
+        type: str
+        description: PEM CA certificate of the API server.
+      pihole_host_kube_user:
+        type: str
+        description: User name in the generated kubeconfig.
+      pihole_host_kube_token:
+        type: str
+        description: Service account token that can read the certificate secret.

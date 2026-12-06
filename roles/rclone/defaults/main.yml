@@ -1,0 +1,32 @@
+---
+# renovate: datasource=github-releases depName=rclone/rclone extractVersion=^v(?<version>.*)$
+rclone_version: 1.76.0
+
+# Nightly sync of a local directory to a Backblaze B2 bucket, submitted to the
+# rclone daemon's remote-control API so it shows up in the web GUI
+rclone_backup_source: /srv/share/backup
+rclone_exclude:
+  - "timemachine/**"
+rclone_b2_bucket: ""
+rclone_b2_account_id: ""
+rclone_b2_account_key: ""
+rclone_b2_retention_period: 3d
+rclone_transfers: 20
+rclone_schedule: { minute: "00", hour: "5" }
+rclone_config_path: /root/.config/rclone
+
+# rclone gui: web GUI and remote-control API
+rclone_host: "{{ ansible_facts['fqdn'] }}"
+rclone_api_port: 5572
+rclone_gui_port: 5580
+rclone_url: "http://{{ rclone_host }}:{{ rclone_api_port }}"
+rclone_gui_origin: "http://{{ rclone_host }}:{{ rclone_gui_port }}"
+rclone_rc_user: admin
+rclone_rc_password: ""
+# Credentials for the daemon and the sync script, root-only
+rclone_env_file: /etc/rclone/rc.env
+
+rclone_apprise_url: ""
+rclone_apprise_tag_success: restic_succ
+rclone_apprise_tag_failure: restic_fail
+rclone_apprise_tag_warning: restic_warn

@@ -1,0 +1,65 @@
+---
+- name: Read the installed packages
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Turn off and remove dphys-swapfile
+  when: "'dphys-swapfile' in ansible_facts['packages']"
+  block:
+    # swapoff pages everything back into RAM; without room the OOM killer steps in
+    - name: Read available memory and swap in use (MiB)
+      ansible.builtin.command: >-
+        awk '/^MemAvailable:/ { A = $2 } /^SwapTotal:/ { T = $2 } /^SwapFree:/ { F = $2 }
+        END { printf "%d %d\n", A / 1024, (T - F) / 1024 }' /proc/meminfo
+      register: rpi5_cluster_meminfo
+      changed_when: false
+      check_mode: false
+
+    - name: Refuse swapoff when RAM cannot absorb what is in swap
+      ansible.builtin.assert:
+        that: (rpi5_cluster_meminfo.stdout.split()[0] | int) - (rpi5_cluster_meminfo.stdout.split()[1] | int) >= rpi5_cluster_swapoff_min_headroom_mib
+        fail_msg: >-
+          MemAvailable {{ rpi5_cluster_meminfo.stdout.split()[0] }}MiB minus swap in use
+          {{ rpi5_cluster_meminfo.stdout.split()[1] }}MiB is below {{ rpi5_cluster_swapoff_min_headroom_mib }}MiB.
+        quiet: true
+
+    # One node at a time: paging a full swapfile back in stalls the node briefly
+    - name: Turn off the swapfile
+      ansible.builtin.command: dphys-swapfile swapoff
+      changed_when: true
+      throttle: 1
+
+    - name: Remove the swapfile
+      ansible.builtin.command: dphys-swapfile uninstall
+      changed_when: true
+
+    - name: Ensure the dphys-swapfile config keeps swap off
+      ansible.builtin.lineinfile:
+        path: /etc/dphys-swapfile
+        regexp: "{{ item.regexp }}"
+        line: "{{ item.line }}"
+      loop:
+        - { regexp: "^CONF_SWAPFILE=", line: "#CONF_SWAPFILE=/var/swap" }
+        - { regexp: "^CONF_SWAPSIZE=", line: "CONF_SWAPSIZE=0" }
+
+- name: Read the systemd services
+  ansible.builtin.service_facts:
+
+- name: Ensure dphys-swapfile is stopped and masked
+  ansible.builtin.systemd_service:
+    name: dphys-swapfile.service
+    state: stopped
+    enabled: false
+    masked: true
+  when: "'dphys-swapfile.service' in ansible_facts['services']"
+
+- name: Ensure dphys-swapfile is purged
+  ansible.builtin.apt:
+    name: dphys-swapfile
+    state: absent
+    purge: true
+
+- name: Ensure the default swapfile is gone
+  ansible.builtin.file:
+    path: /var/swap
+    state: absent

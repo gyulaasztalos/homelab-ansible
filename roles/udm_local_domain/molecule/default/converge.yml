@@ -1,0 +1,8 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: udm_local_domain
+      vars:
+        udm_local_domain_name: lan.example.com

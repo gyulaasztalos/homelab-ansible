@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: unbound
+  author: gyulaasztalos
+  description: Unbound as a local validating resolver (e.g. upstream for Pi-hole), forwarding over TLS
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

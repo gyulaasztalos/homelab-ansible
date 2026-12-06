@@ -1,0 +1,18 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Validate the rendered configuration
+      ansible.builtin.command: unbound-checkconf
+      changed_when: false
+
+    - name: Read the unbound unit
+      ansible.builtin.systemd_service:
+        name: unbound
+      register: unbound_unit
+      check_mode: true
+
+    - name: Check that unbound is running
+      ansible.builtin.assert:
+        that: unbound_unit.status.ActiveState == 'active'

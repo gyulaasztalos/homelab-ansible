@@ -1,0 +1,23 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Read the upsmon configuration
+      ansible.builtin.slurp:
+        src: /etc/nut/upsmon.conf
+      register: nut_client_upsmon
+
+    - name: Check the MONITOR line
+      ansible.builtin.assert:
+        that: "'MONITOR ups@localhost 1 monitor molecule-only slave' in (nut_client_upsmon.content | b64decode)"
+
+    - name: Read the monitor unit
+      ansible.builtin.systemd_service:
+        name: nut-monitor
+      register: nut_client_unit
+      check_mode: true
+
+    - name: Check that the monitor is masked
+      ansible.builtin.assert:
+        that: nut_client_unit.status.LoadState == 'masked'

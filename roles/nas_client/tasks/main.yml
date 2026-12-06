@@ -1,0 +1,28 @@
+---
+- name: Ensure the share group exists with a fixed GID
+  ansible.builtin.group:
+    name: "{{ nas_client_group }}"
+    gid: "{{ nas_client_group_gid }}"
+  tags: [nas_client, config]
+
+- name: Ensure the NFS client packages are installed
+  ansible.builtin.apt:
+    name: "{{ nas_client_packages }}"
+    state: present
+  tags: [nas_client, install]
+
+- name: Ensure the network shares are configured
+  ansible.posix.mount:
+    path: "{{ item.mount_point }}"
+    src: "{{ item.server }}"
+    fstype: "{{ item.type }}"
+    opts: "{{ item.options | default(omit) }}"
+    state: "{{ item.state | default('mounted') }}"
+  loop: "{{ nas_client_mounts }}"
+  loop_control:
+    label: "{{ item.name | default(item.mount_point) }}"
+  notify: Reload systemd
+  # Bounded, so an unreachable NAS cannot hang the play
+  async: 60
+  poll: 5
+  tags: [nas_client, config]

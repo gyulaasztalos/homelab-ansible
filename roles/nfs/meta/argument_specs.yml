@@ -1,0 +1,25 @@
+---
+argument_specs:
+  main:
+    short_description: NFS server with the kernel server or nfs-ganesha (based on geerlingguy.nfs)
+    options:
+      nfs_share_path:
+        type: str
+        description: Directory to share
+      nfs_share_link:
+        type: bool
+        description: Symlink /mnt/<hostname> to the share, so it has the same path as on the clients
+      nfs_server_impl:
+        type: str
+        description: 'Server implementation: kernel (nfs-kernel-server) or ganesha (userspace, for kernels built without nfsd)'
+      nfs_exports:
+        type: list
+        description: /etc/exports lines, for the kernel server
+        elements: str
+      nfs_ganesha_exports:
+        type: list
+        description: Ganesha exports; Export_Id 0 with Pseudo / is the NFSv4 root, like fsid=0
+        elements: dict
+      nfs_firewall:
+        type: str
+        description: Open 2049 in ufw
