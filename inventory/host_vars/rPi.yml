@@ -42,7 +42,7 @@ pihole_host_kube_ca: |
   -----END CERTIFICATE-----
 pihole_host_kube_token: "{{ lookup('ansible.builtin.env', 'HOMELAB_PIHOLE_KUBE_TOKEN') or undef('HOMELAB_PIHOLE_KUBE_TOKEN not set, see op.env') }}"
 # renovate: datasource=github-releases depName=prometheus/node_exporter extractVersion=^v(?<version>.*)$
-node_exporter_version: 1.7.0
+node_exporter_version: 1.13.1
 promtail_loki_server_url: "https://loki.{{ internal_domain }}"
 # Pi-hole keeps its logs readable by its own group only
 promtail_user_additional_groups: adm,pihole
