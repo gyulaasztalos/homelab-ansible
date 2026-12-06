@@ -11,10 +11,6 @@ ufw_rules:
     name: OpenSSH
     from_ip: "{{ ipv4_range }}"
   - rule: allow
-    to_port: 22
-    proto: tcp
-    delete: true
-  - rule: allow
     name: DNS
   - rule: allow
     to_port: "853"
@@ -27,13 +23,6 @@ ufw_rules:
   - { rule: allow, to_port: "9080", from_ip: 172.16.0.0/12 }
   # NUT web UI (nut-cgi on apache)
   - { rule: allow, to_port: "8085" }
-  # Rules left over from earlier setups
-  - { rule: allow, name: OpenSSH, from_ip: 192.168.0.0/16, delete: true }
-  - { rule: allow, to_port: "9100", from_ip: 192.168.0.0/16, delete: true }
-  - { rule: allow, to_port: "9080", from_ip: 192.168.0.0/16, delete: true }
-  - { rule: allow, to_port: "443", delete: true }
-  - { rule: allow, to_port: "3493", delete: true }
-  - { rule: allow, to_port: "8080", delete: true }
 nut_client_ups:
   - name: keor
     nut_powervalue: 1
