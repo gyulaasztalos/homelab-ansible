@@ -1,5 +1,6 @@
 ---
-# Promtail is end-of-life upstream; 2.9.x still runs on armv6 boards
+# Promtail is end-of-life upstream. Later 2.9.x linux-arm builds need ARMv7;
+# ARMv6 boards need an older release (2.9.2 is known to work)
 # renovate: datasource=github-releases depName=grafana/loki extractVersion=^v(?<version>2\..*)$
 promtail_version: 2.9.17
 promtail_dist_url: "https://github.com/grafana/loki/releases/download/v{{ promtail_version }}/promtail-linux-{{ promtail_go_arch }}.zip"
