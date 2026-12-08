@@ -1,0 +1,11 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: smartctl_exporter
+      vars:
+        smartctl_exporter_default_release: trixie-backports
+        smartctl_exporter_args:
+          - --smartctl.interval=120s
+          - --smartctl.device=/dev/sda;sat

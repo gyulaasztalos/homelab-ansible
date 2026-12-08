@@ -1,0 +1,9 @@
+---
+# Debian's prometheus-smartctl-exporter: runs as root, listens on :9633 and
+# finds the disks itself (smartctl --scan) unless the args name them
+smartctl_exporter_package: prometheus-smartctl-exporter
+# Release to install from, e.g. trixie-backports; empty for the default
+smartctl_exporter_default_release: ""
+# Extra command-line flags, e.g. --smartctl.device=/dev/sda;sat; empty keeps
+# the package's own unit untouched
+smartctl_exporter_args: []

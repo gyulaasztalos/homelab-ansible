@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: smartctl_exporter
+  author: gyulaasztalos
+  description: Installs the Prometheus smartctl exporter from Debian's package
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

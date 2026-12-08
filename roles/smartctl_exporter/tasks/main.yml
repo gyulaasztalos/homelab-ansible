@@ -1,0 +1,49 @@
+---
+- name: Ensure the smartctl exporter is installed
+  ansible.builtin.apt:
+    name: "{{ smartctl_exporter_package }}"
+    default_release: "{{ smartctl_exporter_default_release or omit }}"
+    state: present
+  register: smartctl_exporter_install
+  tags: [smartctl_exporter, install]
+
+- name: Ensure the drop-in directory for the exporter's flags exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/smartctl_exporter.service.d
+    state: directory
+    mode: "0755"
+  when: smartctl_exporter_args | length > 0
+  tags: [smartctl_exporter, config]
+
+- name: Ensure the exporter's flags match
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/smartctl_exporter.service.d/override.conf
+    mode: "0644"
+    content: |
+      [Service]
+      ExecStart=
+      ExecStart=/usr/bin/smartctl_exporter {{ smartctl_exporter_args | map('quote') | join(' ') }}
+  when: smartctl_exporter_args | length > 0
+  notify:
+    - Reload systemd
+    - Restart smartctl_exporter
+  tags: [smartctl_exporter, config]
+
+- name: Ensure no flag drop-in is left without flags
+  ansible.builtin.file:
+    path: /etc/systemd/system/smartctl_exporter.service.d/override.conf
+    state: absent
+  when: smartctl_exporter_args | length == 0
+  notify:
+    - Reload systemd
+    - Restart smartctl_exporter
+  tags: [smartctl_exporter, config]
+
+- name: Ensure the exporter is enabled and running
+  ansible.builtin.systemd_service:
+    name: smartctl_exporter
+    enabled: true
+    state: started
+  # A check run has no unit to look at before the first install
+  when: not (ansible_check_mode and smartctl_exporter_install is changed)
+  tags: [smartctl_exporter, service]

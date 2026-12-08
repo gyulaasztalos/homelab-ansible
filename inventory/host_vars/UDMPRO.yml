@@ -1,3 +1,6 @@
 ---
 ansible_user: root
 udm_local_domain_name: "{{ internal_domain }}"
+
+# Debian ships the exporter in backports only
+smartctl_exporter_default_release: "{{ ansible_facts['distribution_release'] }}-backports"

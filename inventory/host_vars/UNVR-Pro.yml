@@ -29,3 +29,6 @@ rclone_b2_account_id: "{{ lookup('ansible.builtin.env', 'HOMELAB_B2_KEY_ID') or 
 rclone_b2_account_key: "{{ lookup('ansible.builtin.env', 'HOMELAB_B2_KEY') or undef('HOMELAB_B2_KEY not set, see op.env') }}"
 rclone_rc_password: "{{ lookup('ansible.builtin.env', 'HOMELAB_RCLONE_RC_PASSWORD') or undef('HOMELAB_RCLONE_RC_PASSWORD not set, see op.env') }}"
 rclone_apprise_url: "{{ apprise_url }}"
+
+# Debian ships the exporter in backports only
+smartctl_exporter_default_release: "{{ ansible_facts['distribution_release'] }}-backports"

@@ -14,8 +14,8 @@ homelab lives in `inventory/`. Secrets are read from 1Password at run time.
 |---|---|
 | `site.yml` | Runs the three playbooks below |
 | `playbooks/linux.yml` | Pi 5 k3s nodes and the Pi-hole host |
-| `playbooks/unvr.yml` | UniFi NVR as a NAS (NFS, Samba, B2 backup) |
-| `playbooks/udmpro.yml` | UniFi gateway |
+| `playbooks/unvr.yml` | UniFi NVR as a NAS (NFS, Samba, B2 backup, SMART metrics) |
+| `playbooks/udmpro.yml` | UniFi gateway, SMART metrics |
 | `inventory/` | Hosts, `group_vars/all.yml` (central settings), `host_vars/` |
 | `roles/` | One directory per role, each with defaults, argument specs and a Molecule test |
 
@@ -44,6 +44,7 @@ homelab lives in `inventory/`. Secrets are read from 1Password at run time.
 | `nfs` | NFS server, kernel or nfs-ganesha |
 | `samba` | Samba with public, private and Time Machine shares |
 | `rclone` | Pinned rclone with its web GUI and a nightly sync to Backblaze B2 |
+| `smartctl_exporter` | Prometheus smartctl exporter from Debian's package |
 | `udm_local_domain` | Keeps a local domain in a UniFi gateway's dnsmasq config |
 
 `prometheus.prometheus.node_exporter` comes from the collection.

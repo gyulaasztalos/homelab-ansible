@@ -1,0 +1,15 @@
+---
+argument_specs:
+  main:
+    short_description: Installs the Prometheus smartctl exporter from Debian's package
+    options:
+      smartctl_exporter_package:
+        type: str
+        description: Package to install.
+      smartctl_exporter_default_release:
+        type: str
+        description: Release to install from, e.g. trixie-backports; empty for the default.
+      smartctl_exporter_args:
+        type: list
+        elements: str
+        description: Extra command-line flags for the exporter; empty keeps the package's own unit untouched.

@@ -2,6 +2,15 @@
 - name: UniFi gateway
   hosts: UDMPRO
   become: true
+  pre_tasks:
+    - name: Refresh the apt cache if it is older than an hour
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      changed_when: false
+      tags: [always]
   roles:
     - role: udm_local_domain
       tags: [udm_local_domain]
+    - role: smartctl_exporter
+      tags: [smartctl_exporter]

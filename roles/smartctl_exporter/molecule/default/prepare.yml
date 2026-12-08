@@ -1,0 +1,13 @@
+---
+- name: Prepare
+  hosts: all
+  tasks:
+    - name: Add the backports source the package comes from
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/backports.list
+        mode: "0644"
+        content: "deb http://deb.debian.org/debian trixie-backports main\n"
+
+    - name: Refresh the apt cache
+      ansible.builtin.apt:
+        update_cache: true

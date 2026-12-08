@@ -1,0 +1,28 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Read the exporter's unit
+      ansible.builtin.systemd_service:
+        name: smartctl_exporter
+      register: smartctl_exporter_unit
+
+    - name: Check that the flags reached the unit
+      ansible.builtin.assert:
+        that:
+          - smartctl_exporter_unit.status.ExecStart is search('--smartctl.interval=120s')
+          - smartctl_exporter_unit.status.ExecStart is search('--smartctl.device=/dev/sda;sat')
+
+    - name: Read the metrics page
+      ansible.builtin.uri:
+        url: http://localhost:9633/metrics
+        return_content: true
+      register: smartctl_exporter_metrics
+      retries: 10
+      delay: 2
+      until: smartctl_exporter_metrics.status == 200
+
+    - name: Check that the exporter answers with its own metrics
+      ansible.builtin.assert:
+        that: smartctl_exporter_metrics.content is search('^smartctl_exporter_build_info', multiline=true)

@@ -20,3 +20,5 @@
       tags: [nut_client]
     - role: rclone
       tags: [rclone]
+    - role: smartctl_exporter
+      tags: [smartctl_exporter]
