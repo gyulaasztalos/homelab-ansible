@@ -31,7 +31,7 @@ oh_my_zsh_dependencies:
 # Git checkouts: oh-my-zsh itself, then the theme and plugins under ZSH_CUSTOM
 oh_my_zsh_repo: https://github.com/ohmyzsh/ohmyzsh.git
 # renovate: datasource=git-refs depName=https://github.com/ohmyzsh/ohmyzsh currentValue=master
-oh_my_zsh_version: 2dee1cb94f5221de0bc13f4f3fa3680d58207f9e
+oh_my_zsh_version: f79c2db60460731cf79b10e7e05a86e4cb7726b9
 oh_my_zsh_custom_repos:
   - repo: https://github.com/romkatv/powerlevel10k.git
     dest: themes/powerlevel10k
