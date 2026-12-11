@@ -1,6 +1,6 @@
 ---
 # renovate: datasource=github-releases depName=rclone/rclone extractVersion=^v(?<version>.*)$
-rclone_version: 1.76.0
+rclone_version: 1.76.1
 
 # Nightly sync of a local directory to a Backblaze B2 bucket, submitted to the
 # rclone daemon's remote-control API so it shows up in the web GUI
