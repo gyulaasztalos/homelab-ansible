@@ -74,6 +74,14 @@ can only `get` that one secret. The ServiceAccount, Role and token Secret live
 with cert-manager in the GitOps repository; the token is copied once into the
 1Password item `op.env` points to.
 
+The Pi-hole install itself is vanilla. Its config is copied from the primary
+Pi-hole in the cluster by nebula-sync, except `misc.dnsmasq_lines`: the Pi-hole
+API refuses changes to it, so `pihole_host` sets it from
+`pihole_host_dnsmasq_lines` (the DNSSEC negative trust anchors in
+`inventory/host_vars/rPi.yml`). Keep that list identical to
+`FTLCONF_misc_dnsmasq_lines` in the GitOps repository: if they differ, every
+nebula-sync config sync to this host fails.
+
 ## Tests
 
 CI runs gitleaks, yamllint, ansible-lint (production profile), a syntax check
