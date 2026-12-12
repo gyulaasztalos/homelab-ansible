@@ -40,7 +40,7 @@ oh_my_zsh_custom_repos:
   - repo: https://github.com/zsh-users/zsh-syntax-highlighting.git
     dest: plugins/zsh-syntax-highlighting
     # renovate: datasource=git-refs depName=https://github.com/zsh-users/zsh-syntax-highlighting currentValue=master
-    version: 71cc62871d79f0e68bfd6ccecbc624bb1a0ebbc2
+    version: 0c549153c86faeac6078497c9c34a4abb11da001
   - repo: https://github.com/zsh-users/zsh-autosuggestions
     dest: plugins/zsh-autosuggestions
     # renovate: datasource=git-refs depName=https://github.com/zsh-users/zsh-autosuggestions currentValue=master
