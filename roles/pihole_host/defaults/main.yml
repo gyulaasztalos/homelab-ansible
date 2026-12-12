@@ -15,3 +15,8 @@ pihole_host_kube_server: ""
 pihole_host_kube_ca: ""
 pihole_host_kube_user: pihole-cert-reader
 pihole_host_kube_token: ""
+
+# Pi-hole's misc.dnsmasq_lines. The Pi-hole API refuses changes to this option
+# (FTL 6.8+), so a config sync such as nebula-sync cannot set it on this host
+pihole_host_dnsmasq_lines_enabled: true
+pihole_host_dnsmasq_lines: []

@@ -68,3 +68,25 @@
         not pihole_host_cert.stat.exists
         or (ansible_facts['date_time']['epoch'] | int) - (pihole_host_cert.stat.mtime | int) > 3 * 24 * 3600
       notify: Restart Pi-hole
+
+# The Pi-hole API refuses changes to misc.dnsmasq_lines, so it is set with
+# pihole-FTL --config; FTL notices the pihole.toml change and restarts itself
+- name: Ensure Pi-hole's dnsmasq lines are set
+  when: pihole_host_dnsmasq_lines_enabled
+  tags: [pihole_host, dnsmasq_lines]
+  block:
+    - name: Read Pi-hole's dnsmasq lines
+      ansible.builtin.command:
+        argv: [pihole-FTL, --config, misc.dnsmasq_lines]
+      register: pihole_host_dnsmasq_lines_current
+      changed_when: false
+      check_mode: false
+
+    # pihole-FTL prints a list as "[ a, b, c ]", or "[]" when it is empty
+    - name: Set Pi-hole's dnsmasq lines
+      ansible.builtin.command:
+        argv: [pihole-FTL, --config, misc.dnsmasq_lines, "{{ pihole_host_dnsmasq_lines | to_json }}"]
+      changed_when: true
+      when: >-
+        pihole_host_dnsmasq_lines_current.stdout | trim
+        != (('[ ' ~ (pihole_host_dnsmasq_lines | join(', ')) ~ ' ]') if pihole_host_dnsmasq_lines else '[]')

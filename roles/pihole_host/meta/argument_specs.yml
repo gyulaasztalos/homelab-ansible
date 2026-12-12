@@ -1,8 +1,8 @@
 ---
 argument_specs:
   main:
-    short_description: Host-level extras for a bare-metal Pi-hole - ICMPv6 redirects through ufw and a TLS certificate
-      fed from Kubernetes
+    short_description: Host-level extras for a bare-metal Pi-hole - ICMPv6 redirects through ufw, a TLS certificate
+      fed from Kubernetes and dnsmasq lines the Pi-hole API cannot set
     options:
       pihole_host_accept_icmpv6_redirects:
         type: bool
@@ -33,3 +33,11 @@ argument_specs:
       pihole_host_kube_token:
         type: str
         description: Service account token that can read the certificate secret.
+      pihole_host_dnsmasq_lines_enabled:
+        type: bool
+        description: Manage Pi-hole's misc.dnsmasq_lines with pihole-FTL --config
+      pihole_host_dnsmasq_lines:
+        type: list
+        elements: str
+        description: Lines for misc.dnsmasq_lines. The Pi-hole API refuses changes to this option (FTL 6.8+), so a config
+          sync such as nebula-sync cannot set it.

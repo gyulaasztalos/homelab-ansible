@@ -7,3 +7,4 @@
       vars:
         # Needs a cluster and Pi-hole
         pihole_host_cert_updater_enabled: false
+        pihole_host_dnsmasq_lines_enabled: false

@@ -37,7 +37,7 @@ homelab lives in `inventory/`. Secrets are read from 1Password at run time.
 | `nut_client` | NUT client with upssched notifications |
 | `ufw` | ufw with a list of rules |
 | `unbound` | Local validating resolver forwarding over TLS |
-| `pihole_host` | Pi-hole host extras: ICMPv6 redirects, a certificate fed from Kubernetes |
+| `pihole_host` | Pi-hole host extras: ICMPv6 redirects, a certificate fed from Kubernetes, dnsmasq lines |
 | `promtail` | Promtail log shipper at a pinned release |
 | `printer_maintenance` | Scheduled nozzle-check and purge prints for inkjets |
 | `unifi_unvr` | UniFi NVR as a NAS: Protect off, share accounts, RAID scrub, routes, DNS |

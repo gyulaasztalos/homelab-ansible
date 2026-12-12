@@ -52,6 +52,14 @@ pihole_host_kube_ca: |
   e7UvKjGzPisCICVoSjyRIh/q+OPsi4SjvrMZu9RlaImmLkzfeMr+D0+b
   -----END CERTIFICATE-----
 pihole_host_kube_token: "{{ lookup('ansible.builtin.env', 'HOMELAB_PIHOLE_KUBE_TOKEN') or undef('HOMELAB_PIHOLE_KUBE_TOKEN not set, see op.env') }}"
+# DNSSEC negative trust anchors for the zones forwarded to the gateway and the
+# cluster DNS: the internal domain, cluster.local and the ULA /48 reverse zone.
+# Must match FTLCONF_misc_dnsmasq_lines in the GitOps repo
+# (apps/pihole/values.yaml), or nebula-sync's config sync to this host fails.
+pihole_host_dnsmasq_lines:
+  - "trust-anchor={{ internal_domain }}"
+  - trust-anchor=cluster.local
+  - trust-anchor=3.4.9.a.a.9.3.c.f.b.d.f.ip6.arpa
 # renovate: datasource=github-releases depName=prometheus/node_exporter extractVersion=^v(?<version>.*)$
 node_exporter_version: 1.13.1
 # ARMv6: newer linux-arm builds of promtail crash here; kept off Renovate on purpose
