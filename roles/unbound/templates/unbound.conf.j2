@@ -310,6 +310,12 @@ server:
     # actual resolution answer ends up in the cache later on.
     serve-expired: yes
 
+    # Try upstream for up to 1.8 s before answering from the expired cache
+    # (RFC 8767, the default since unbound 1.23). With 0, the default before
+    # 1.23, a stale answer can carry an expired RRSIG, which a validating
+    # client such as Pi-hole rejects as BOGUS.
+    serve-expired-client-timeout: 1800
+
     # Open dedicated listening sockets for incoming queries for each thread and
     # try to set the SO_REUSEPORT socket option on each socket. May distribute
     # incoming queries to threads more evenly.
