@@ -90,3 +90,39 @@
       when: >-
         pihole_host_dnsmasq_lines_current.stdout | trim
         != (('[ ' ~ (pihole_host_dnsmasq_lines | join(', ')) ~ ' ]') if pihole_host_dnsmasq_lines else '[]')
+
+# A weekly restic prune once used up RAM and the default 200 MiB swap, and the
+# host locked up swapping instead of killing it, taking DNS down with it
+- name: Ensure the host is protected against running out of memory
+  when: pihole_host_memory_protection_enabled
+  tags: [pihole_host, memory]
+  block:
+    - name: Ensure dphys-swapfile and earlyoom are installed
+      ansible.builtin.apt:
+        name: [dphys-swapfile, earlyoom]
+        state: present
+
+    - name: Ensure the swap file size is set
+      ansible.builtin.lineinfile:
+        path: /etc/dphys-swapfile
+        regexp: "^#?CONF_SWAPSIZE="
+        line: "CONF_SWAPSIZE={{ pihole_host_swap_size_mib }}"
+      notify: Restart dphys-swapfile
+
+    - name: Ensure earlyoom's arguments are set
+      ansible.builtin.lineinfile:
+        path: /etc/default/earlyoom
+        regexp: "^#?EARLYOOM_ARGS="
+        line: 'EARLYOOM_ARGS="{{ pihole_host_earlyoom_args }}"'
+        # The package ships the file; create it so check mode works before install
+        create: true
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart earlyoom
+
+    - name: Ensure earlyoom is enabled and running
+      ansible.builtin.systemd_service:
+        name: earlyoom
+        state: started
+        enabled: true

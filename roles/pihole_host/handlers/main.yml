@@ -8,3 +8,15 @@
     name: pihole-FTL
     state: restarted
     enabled: true
+
+# Stopping turns the old swap file off, starting rebuilds it at the new size
+- name: Restart dphys-swapfile
+  ansible.builtin.systemd_service:
+    name: dphys-swapfile
+    state: restarted
+    enabled: true
+
+- name: Restart earlyoom
+  ansible.builtin.systemd_service:
+    name: earlyoom
+    state: restarted

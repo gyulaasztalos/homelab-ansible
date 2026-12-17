@@ -2,7 +2,7 @@
 argument_specs:
   main:
     short_description: Host-level extras for a bare-metal Pi-hole - ICMPv6 redirects through ufw, a TLS certificate
-      fed from Kubernetes and dnsmasq lines the Pi-hole API cannot set
+      fed from Kubernetes, dnsmasq lines the Pi-hole API cannot set, and memory protection
     options:
       pihole_host_accept_icmpv6_redirects:
         type: bool
@@ -41,3 +41,13 @@ argument_specs:
         elements: str
         description: Lines for misc.dnsmasq_lines. The Pi-hole API refuses changes to this option (FTL 6.8+), so a config
           sync such as nebula-sync cannot set it.
+      pihole_host_memory_protection_enabled:
+        type: bool
+        description: Set the swap file size and run earlyoom, so a memory-hungry job is killed before the host locks up
+      pihole_host_swap_size_mib:
+        type: int
+        description: Size of the dphys-swapfile swap file in MiB.
+      pihole_host_earlyoom_args:
+        type: str
+        description: EARLYOOM_ARGS for earlyoom. systemd splits them on spaces and keeps quotes, so regexes must contain
+          neither.

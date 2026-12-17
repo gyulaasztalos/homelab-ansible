@@ -20,3 +20,12 @@ pihole_host_kube_token: ""
 # (FTL 6.8+), so a config sync such as nebula-sync cannot set it on this host
 pihole_host_dnsmasq_lines_enabled: true
 pihole_host_dnsmasq_lines: []
+
+# Memory protection for a small host: a larger swap file, and earlyoom to kill
+# a memory-hungry job (a restic prune) before the host locks up swapping
+pihole_host_memory_protection_enabled: true
+pihole_host_swap_size_mib: 1024
+# earlyoom acts when available memory AND free swap are both below these
+# percentages. systemd splits the arguments on spaces and keeps quotes, so the
+# regexes must contain neither.
+pihole_host_earlyoom_args: "-m 10 -s 10 -r 3600 --prefer ^restic$ --avoid ^(pihole-FTL|unbound|sshd)$"
