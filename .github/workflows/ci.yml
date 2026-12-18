@@ -28,8 +28,30 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install tools and collections
         run: |
+          set -euo pipefail
           uv sync --locked
-          uv run ansible-galaxy collection install -r requirements.yml
+
+          # Ansible Galaxy now and then sends a broken answer (seen as "Missing
+          # expected 'results' in ansible-galaxy cache") and a rerun passes.
+          # So the install is retried up to MAX_ATTEMPTS times, waiting 15s,
+          # 30s, 45s, ... in between. Each try clears the server response
+          # cache, so a broken answer that got cached is not reused (a fresh
+          # runner has no cache, so on the first try this changes nothing).
+          MAX_ATTEMPTS=5
+          ATTEMPT=1
+
+          while ! uv run ansible-galaxy collection install -r requirements.yml --clear-response-cache
+          do
+            if [ "${ATTEMPT}" -ge "${MAX_ATTEMPTS}" ]
+            then
+              echo "::error::ansible-galaxy collection install failed ${MAX_ATTEMPTS} times, giving up"
+              exit 1
+            fi
+
+            echo "::warning::ansible-galaxy collection install failed (attempt ${ATTEMPT}/${MAX_ATTEMPTS}), retrying in $(( ATTEMPT * 15 ))s"
+            sleep $(( ATTEMPT * 15 ))
+            ATTEMPT=$(( ATTEMPT + 1 ))
+          done
       - name: yamllint
         run: uv run yamllint --strict .
       - name: ansible-lint
@@ -62,8 +84,30 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install tools and collections
         run: |
+          set -euo pipefail
           uv sync --locked
-          uv run ansible-galaxy collection install -r requirements.yml
+
+          # Ansible Galaxy now and then sends a broken answer (seen as "Missing
+          # expected 'results' in ansible-galaxy cache") and a rerun passes.
+          # So the install is retried up to MAX_ATTEMPTS times, waiting 15s,
+          # 30s, 45s, ... in between. Each try clears the server response
+          # cache, so a broken answer that got cached is not reused (a fresh
+          # runner has no cache, so on the first try this changes nothing).
+          MAX_ATTEMPTS=5
+          ATTEMPT=1
+
+          while ! uv run ansible-galaxy collection install -r requirements.yml --clear-response-cache
+          do
+            if [ "${ATTEMPT}" -ge "${MAX_ATTEMPTS}" ]
+            then
+              echo "::error::ansible-galaxy collection install failed ${MAX_ATTEMPTS} times, giving up"
+              exit 1
+            fi
+
+            echo "::warning::ansible-galaxy collection install failed (attempt ${ATTEMPT}/${MAX_ATTEMPTS}), retrying in $(( ATTEMPT * 15 ))s"
+            sleep $(( ATTEMPT * 15 ))
+            ATTEMPT=$(( ATTEMPT + 1 ))
+          done
       - name: molecule test
         working-directory: roles/${{ matrix.role }}
         env:
