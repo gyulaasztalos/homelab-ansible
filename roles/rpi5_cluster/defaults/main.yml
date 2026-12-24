@@ -51,7 +51,7 @@ rpi5_cluster_nic_watchdog_enabled: true
 rpi5_cluster_nic_watchdog_interface: eth0
 rpi5_cluster_nic_watchdog_state_dir: /var/lib/nic-watchdog
 rpi5_cluster_nic_watchdog_probe_targets:
-  - "{{ ansible_facts['default_ipv4']['gateway'] | default('10.10.50.1') }}"
+  - "{{ ansible_facts['default_ipv4']['gateway'] }}"
 rpi5_cluster_nic_watchdog_probe_interval: 20
 rpi5_cluster_nic_watchdog_failure_threshold: 6
 rpi5_cluster_nic_watchdog_reboot_enabled: true

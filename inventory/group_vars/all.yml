@@ -59,6 +59,7 @@ oh_my_zsh_users:
   - username: root
 
 # rpi5_cluster
+rpi5_cluster_nic_watchdog_probe_targets: ["{{ gateway_ip }}"]
 rpi5_cluster_nic_watchdog_apprise_host: "{{ apprise_url }}"
 rpi5_cluster_nic_watchdog_apprise_tag_critical: admin
 rpi5_cluster_nic_watchdog_apprise_tag_info: telegram
