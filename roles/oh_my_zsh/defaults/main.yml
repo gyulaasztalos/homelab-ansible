@@ -36,7 +36,7 @@ oh_my_zsh_custom_repos:
   - repo: https://github.com/romkatv/powerlevel10k.git
     dest: themes/powerlevel10k
     # renovate: datasource=git-refs depName=https://github.com/romkatv/powerlevel10k currentValue=master
-    version: 00919c410b0b831044202028b0d77caa1a3a2f5a
+    version: 5471d762924a2bb94105e0ed199b992daee815e7
   - repo: https://github.com/zsh-users/zsh-syntax-highlighting.git
     dest: plugins/zsh-syntax-highlighting
     # renovate: datasource=git-refs depName=https://github.com/zsh-users/zsh-syntax-highlighting currentValue=master
