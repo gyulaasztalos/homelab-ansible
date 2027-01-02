@@ -5,22 +5,36 @@
     mode: "0755"
     content: |
       #!/bin/sh
-      # Idempotent: only writes + restarts dnsmasq if the line is actually missing.
+      # Puts the local domain line back into dnsmasq's config when it is missing.
+      # The firmware rewrites the config several times in a row, and a rewrite
+      # that lands while this script runs triggers nothing. So it only stops once
+      # a check a few seconds after the previous one still finds the line.
       set -eu
 
       CONF_DIR="/run/dnsmasq.dns.conf.d"
-      CONF_FILE="$CONF_DIR/main.conf"
+      CONF_FILE="${CONF_DIR}/main.conf"
       LINE="local=/{{ udm_local_domain_name }}/"
+      CHECK_ROUNDS=6
+      SLEEP_TIME=5
 
-      logger -t dnsmasq-local-domain -p daemon.info "triggered: /run/dnsmasq.conf.d changed"
-      mkdir -p "$CONF_DIR"
-      if ! grep -qxF "$LINE" "$CONF_FILE" 2>/dev/null
-      then
-          logger -t dnsmasq-local-domain -p daemon.notice "config missing, restoring and restarting dnsmasq"
-          echo "$LINE" >> "$CONF_FILE"
-          pkill -9 dnsmasq || true
-      fi
-      exit 0
+      mkdir -p "${CONF_DIR}"
+      for CHECK in $(seq 1 "${CHECK_ROUNDS}")
+      do
+          if grep -qxF "${LINE}" "${CONF_FILE}" 2>/dev/null
+          then
+              if [ "${CHECK}" -gt 1 ]
+              then
+                  exit 0
+              fi
+          else
+              logger -t dnsmasq-local-domain -p daemon.notice "config missing, restoring and restarting dnsmasq"
+              echo "${LINE}" >> "${CONF_FILE}"
+              pkill -9 dnsmasq || true
+          fi
+          sleep "${SLEEP_TIME}"
+      done
+
+      logger -t dnsmasq-local-domain -p daemon.warning "config keeps being rewritten, leaving it to the next run"
   tags: [udm_local_domain]
 
 - name: Ensure the path unit watching dnsmasq's config is present
@@ -37,6 +51,26 @@
 
       [Install]
       WantedBy=multi-user.target
+  notify:
+    - Reload systemd
+  tags: [udm_local_domain]
+
+# Safety net for a rewrite the path unit missed
+- name: Ensure the timer checking the local domain regularly is present
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/dnsmasq-local-domain.timer
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Check regularly that dnsmasq still has the local domain
+
+      [Timer]
+      OnCalendar=*:0/10
+
+      [Install]
+      WantedBy=timers.target
+  notify:
+    - Reload systemd
   tags: [udm_local_domain]
 
 - name: Ensure the service running the reapply script is present
@@ -64,11 +98,14 @@
   failed_when: false
   tags: [udm_local_domain]
 
-- name: Ensure the path unit is enabled and running
+- name: Ensure the path unit and the timer are enabled and running
   ansible.builtin.systemd_service:
-    name: dnsmasq-local-domain.path
+    name: "{{ item }}"
     enabled: true
     state: started
+  loop:
+    - dnsmasq-local-domain.path
+    - dnsmasq-local-domain.timer
   tags: [udm_local_domain]
 
 - name: Apply the local domain now

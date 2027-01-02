@@ -11,3 +11,33 @@
     - name: Check that the local domain line is there once
       ansible.builtin.assert:
         that: (udm_local_domain_conf.content | b64decode).splitlines() | select('equalto', 'local=/lan.example.com/') | length == 1
+
+    # A second rewrite while the service still runs must not lose the line
+    - name: Rewrite the config twice, the second time while the service runs
+      ansible.builtin.shell: |
+        CONF_FILE="/run/dnsmasq.dns.conf.d/main.conf"
+        REWRITE_GAP=2
+        RESTORE_TIME=12
+        echo "no-resolv" > "${CONF_FILE}"
+        sleep "${REWRITE_GAP}"
+        echo "no-resolv" > "${CONF_FILE}"
+        sleep "${RESTORE_TIME}"
+      changed_when: true
+
+    - name: Read the dnsmasq drop-in after the rewrites
+      ansible.builtin.slurp:
+        src: /run/dnsmasq.dns.conf.d/main.conf
+      register: udm_local_domain_conf_rewritten
+
+    - name: Check that the local domain line is back
+      ansible.builtin.assert:
+        that: (udm_local_domain_conf_rewritten.content | b64decode).splitlines() | select('equalto', 'local=/lan.example.com/') | length == 1
+
+    - name: Check that the timer is active and enabled
+      ansible.builtin.systemd_service:
+        name: dnsmasq-local-domain.timer
+        state: started
+        enabled: true
+      check_mode: true
+      register: udm_local_domain_timer
+      failed_when: udm_local_domain_timer is changed
